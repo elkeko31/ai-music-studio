@@ -81,3 +81,10 @@ Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and
 - Conversion requests now reject missing/unsupported files, files above 500 MB, stems outside 1 second–10 minutes, sample rates outside 16–192 kHz, and channel counts outside mono/stereo before starting the voice engine.
 - The UI no longer presents the backend's placeholder progress value as a real percentage. It shows the engine message and elapsed time, with an explicit note that the current engine does not report granular progress.
 - Added a test for rejecting a too-short conversion input. Full test execution and Windows build remain pending.
+
+### Seed-VC CPU memory preflight — fifth implementation step (2026-11-28)
+
+- The Seed-VC worker now checks available physical RAM before loading its models in CPU-only mode. It refuses to start below 6 GB available and returns a clear recovery instruction instead of risking a system-wide memory exhaustion.
+- The Windows check uses the built-in GlobalMemoryStatusEx API; other supported platforms use sysconf. NVIDIA CUDA runs are not blocked by this CPU-only guard.
+- Added focused tests for low-memory rejection and sufficient-memory/CUDA allowance.
+- The guard protects startup only; it does not establish that conversion quality, speed, or full model loading has passed on the target PC. Runtime validation is still required.
