@@ -20,6 +20,7 @@ const NAV_ITEMS: NavItem[] = [
   { view: 'timeline',       icon: '⊞',  labelKey: 'sidebar.timeline',      fallback: 'Studio' },
   { view: 'piano-roll',     icon: '🎹',  labelKey: 'sidebar.pianoRoll',     fallback: 'Piano Roll' },
   { view: 'vocal-editor',   icon: '🎤', labelKey: 'sidebar.vocalEditor',   fallback: 'Vocal Editor' },
+  { view: 'voice-lab',      icon: '◉',  labelKey: 'sidebar.voiceLab',       fallback: 'Código31 Voice Lab' },
   { view: 'instruments',    icon: '🎻', labelKey: 'sidebar.instruments',   fallback: 'AI Instruments' },
   { view: 'mixer',          icon: '🎚', labelKey: 'sidebar.mixer',         fallback: 'Mixer' },
   { view: 'stem-splitter',  icon: '✂',  labelKey: 'sidebar.stemSplitter',  fallback: 'Stem Splitter' },
