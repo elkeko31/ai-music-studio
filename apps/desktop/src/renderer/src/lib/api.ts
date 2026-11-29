@@ -31,6 +31,11 @@ export interface SingerVoice {
 export interface Codigo31VoiceProfile {
   id: string; name: string; source_name: string; duration_seconds: number; sample_rate: number; created: number; kind: string
 }
+export interface Codigo31LibraryFile {
+  id?: string; path: string; name: string; duration_seconds: number; sample_rate: number; channels: number
+  subtype: string; peak: number; clipped_percent: number; size_bytes: number; usable: boolean
+  source_path?: string; imported?: number
+}
 export interface Codigo31VoiceJob {
   id: string; status: 'queued' | 'running' | 'done' | 'error'; progress: number; text: string
   error: string | null; result?: { file: string; seconds: number; profile: string } | null; elapsed: number
@@ -190,6 +195,9 @@ export const api = {
 
   // DiffSinger voices sing a melody with lyrics (apps/server/api/routes/singer.py)
   voiceLab: {
+    scanLibrary: (folder: string) => post<{ folder: string; files: Codigo31LibraryFile[]; truncated: boolean }>('/codigo31/voice/library/scan', { folder }),
+    importLibrary: (paths: string[]) => post<{ added: Codigo31LibraryFile[]; skipped: Array<{ path: string; reason: string }>; total: number; folder: string }>('/codigo31/voice/library/import', { paths }),
+    library: () => get<{ items: Codigo31LibraryFile[]; folder: string }>('/codigo31/voice/library'),
     profiles: () => get<{ profiles: Codigo31VoiceProfile[]; folder: string; mode: string; description: string }>('/codigo31/voice/profiles'),
     importProfile: (path: string, name: string) =>
       post<Codigo31VoiceProfile>('/codigo31/voice/profiles/import', { path, name }),
