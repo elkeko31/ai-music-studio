@@ -111,8 +111,8 @@ export function singerModels(): string {
   return join(modelsDir(), 'soulx-singer')
 }
 
-// Voice exchange (Seed-VC, GPL-3): turns the vocals of a song into a built-in voice (Create → Singer). It runs in the
-// singer's environment (same PyTorch / Transformers); its code (pinned) and models live next to the models.
+// Voice exchange (Seed-VC, GPL-3): converts a vocal stem using a personal reference profile. It runs in its own
+// Python environment; its pinned code and models live next to the other model assets.
 export const SEEDVC_COMMIT = '51383efd921027683c89e5348211d93ff12ac2a8'
 export function seedvcDir(): string {
   return join(modelsDir(), 'seed-vc')
