@@ -569,6 +569,12 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
     'python-dotenv', 'soundfile==0.12.1', 'matplotlib'], log) !== 0) {
     return { ok: false, error: 'Installing the Seed-VC Python packages failed (see log).' }
   }
+  if (await run(seedvcPython(), ['-m', 'pip', 'check'], log) !== 0) {
+    return { ok: false, error: 'Seed-VC packages have conflicting dependencies (see log).' }
+  }
+  if (await run(seedvcPython(), ['-c', 'import torch, torchaudio, transformers, librosa, soundfile; print("Seed-VC runtime OK:", torch.__version__, torchaudio.__version__, transformers.__version__)'], log) !== 0) {
+    return { ok: false, error: 'Seed-VC runtime imports failed (see log); the models were not downloaded.' }
+  }
 
   const d = seedvcDir()
   const repo = join(d, 'repo')
