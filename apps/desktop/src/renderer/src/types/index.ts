@@ -164,4 +164,4 @@ export interface StemResult {
   guitar?: string
 }
 
-export type View = 'audio-to-midi' | 'library' | 'timeline' | 'piano-roll' | 'mixer' | 'vocal-editor' | 'voice-lab' | 'instruments' | 'ai-chat' | 'stem-splitter' | 'video-composer' | 'create' | 'mastering' | 'karaoke' | 'cloud' | 'settings'
+export type View = 'audio-to-midi' | 'library' | 'timeline' | 'piano-roll' | 'mixer' | 'vocal-editor' | 'voice-lab' | 'instruments' | 'ai-chat' | 'stem-splitter' | 'video-composer' | 'create' | 'mastering' | 'karaoke' | 'cloud' | 'settings' | 'yue2'
