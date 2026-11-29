@@ -137,9 +137,11 @@ class Converter:
         messages: queue.Queue[str | None] = queue.Queue()
         self.messages = messages
 
+        process = self.proc
+
         def read_stdout():
             try:
-                for line in self.proc.stdout:
+                for line in process.stdout:
                     messages.put(line)
             finally:
                 messages.put(None)
