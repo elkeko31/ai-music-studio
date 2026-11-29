@@ -273,12 +273,13 @@ export function VoiceLab(): React.ReactElement {
         </div>
         {job && (
           <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-              <strong>{job.text}</strong><span>{job.progress}%</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+              <strong>{job.text}</strong>
+              <span style={muted}>{job.elapsed.toFixed(1)} s transcurridos</span>
             </div>
-            <div style={{ height: 6, background: 'var(--bg-primary)', borderRadius: 8, margin: '9px 0', overflow: 'hidden' }}>
-              <div style={{ width: `${job.progress}%`, height: '100%', background: 'var(--accent)' }} />
-            </div>
+            {(job.status === 'queued' || job.status === 'running') && (
+              <p style={muted}>El motor de conversión no proporciona un porcentaje real de avance; esta pantalla muestra el estado y el tiempo transcurrido, sin inventar progreso.</p>
+            )}
             {job.status === 'done' && job.result && (
               <div style={{ ...muted, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
                 <span>Listo · {job.result.seconds.toFixed(1)} s · {job.result.profile}</span>
