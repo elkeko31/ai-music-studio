@@ -116,8 +116,8 @@ class Converter:
 
     @staticmethod
     def available() -> str | None:
-        if not os.environ.get("AMS_SINGER_PYTHON") or not os.path.exists(os.environ["AMS_SINGER_PYTHON"]):
-            return "The singer is not installed yet (Settings → AI Engines → Singer)."
+        if not os.environ.get("AMS_SEEDVC_PYTHON") or not os.path.exists(os.environ["AMS_SEEDVC_PYTHON"]):
+            return "Seed-VC is not installed yet (Settings → AI Engines → Voice exchange)."
         d = os.environ.get("AMS_SEEDVC_DIR")
         if not d or not os.path.exists(os.path.join(d, "repo", "inference.py")):
             return "The voice exchange is not installed yet (Settings → AI Engines → Voice exchange)."
@@ -129,7 +129,7 @@ class Converter:
         d = os.environ["AMS_SEEDVC_DIR"]
         report("Loading the voice exchange (once, up to a few minutes)")
         env = {**os.environ, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1", "HF_HOME": os.path.join(d, "hf")}
-        self.proc = subprocess.Popen([os.environ["AMS_SINGER_PYTHON"], "-u", str(Path(__file__).with_name("seedvc_worker.py")),
+        self.proc = subprocess.Popen([os.environ["AMS_SEEDVC_PYTHON"], "-u", str(Path(__file__).with_name("seedvc_worker.py")),
                                       os.path.join(d, "repo"), os.path.join(d, "models")], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=None, text=True, encoding="utf-8", env=env, cwd=str(SERVER))
         while True:
