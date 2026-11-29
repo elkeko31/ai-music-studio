@@ -75,3 +75,31 @@ def test_library_scan_and_import_copy_original_without_modifying_it(tmp_path, mo
     duplicate = asyncio.run(voice.import_voice_library(voice.ImportLibraryRequest(paths=[str(source)])))
     assert not duplicate["added"]
     assert duplicate["skipped"][0]["reason"] == "Already imported"
+
+def test_library_review_requires_clean_solo_for_training_approval(tmp_path, monkeypatch):
+    library_dir = tmp_path / "library"
+    library_dir.mkdir()
+    audio_path = library_dir / "take.wav"
+    sf.write(audio_path, np.zeros(44100, dtype=np.float32), 44100)
+    monkeypatch.setattr(voice, "LIBRARY", library_dir)
+    monkeypatch.setattr(voice, "LIBRARY_INDEX", library_dir / "index.json")
+    item_id = "a" * 12
+    voice._write_library_index([{
+        "id": item_id, "name": "take.wav", "path": str(audio_path),
+        "category": "unknown", "review_status": "pending", "notes": ""
+    }])
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(voice.review_voice_library_item(
+            item_id,
+            voice.ReviewLibraryRequest(category="double", review_status="approved")
+        ))
+    assert exc.value.status_code == 400
+
+    saved = asyncio.run(voice.review_voice_library_item(
+        item_id,
+        voice.ReviewLibraryRequest(category="clean_solo", review_status="approved", notes="Dry lead vocal")
+    ))
+    assert saved["review_status"] == "approved"
+    assert saved["category"] == "clean_solo"
+    assert saved["notes"] == "Dry lead vocal"
