@@ -31,10 +31,12 @@ export interface SingerVoice {
 export interface Codigo31VoiceProfile {
   id: string; name: string; source_name: string; duration_seconds: number; sample_rate: number; created: number; kind: string
 }
+export type Codigo31VocalCategory = 'clean_solo' | 'processed_solo' | 'double' | 'backing_vocal' | 'music_bleed' | 'unknown'
+export type Codigo31ReviewStatus = 'pending' | 'approved' | 'rejected'
 export interface Codigo31LibraryFile {
   id?: string; path: string; name: string; duration_seconds: number; sample_rate: number; channels: number
   subtype: string; peak: number; clipped_percent: number; size_bytes: number; usable: boolean
-  source_path?: string; imported?: number
+  source_path?: string; imported?: number; category?: Codigo31VocalCategory; review_status?: Codigo31ReviewStatus; notes?: string; reviewed?: number
 }
 export interface Codigo31VoiceJob {
   id: string; status: 'queued' | 'running' | 'done' | 'error'; progress: number; text: string
@@ -198,6 +200,7 @@ export const api = {
     scanLibrary: (folder: string) => post<{ folder: string; files: Codigo31LibraryFile[]; truncated: boolean }>('/codigo31/voice/library/scan', { folder }),
     importLibrary: (paths: string[]) => post<{ added: Codigo31LibraryFile[]; skipped: Array<{ path: string; reason: string }>; total: number; folder: string }>('/codigo31/voice/library/import', { paths }),
     library: () => get<{ items: Codigo31LibraryFile[]; folder: string }>('/codigo31/voice/library'),
+    reviewItem: (id: string, body: { category: Codigo31VocalCategory; review_status: Codigo31ReviewStatus; notes: string }) => send<Codigo31LibraryFile>('PATCH', `/codigo31/voice/library/${encodeURIComponent(id)}`, body),
     profiles: () => get<{ profiles: Codigo31VoiceProfile[]; folder: string; mode: string; description: string }>('/codigo31/voice/profiles'),
     importProfile: (path: string, name: string) =>
       post<Codigo31VoiceProfile>('/codigo31/voice/profiles/import', { path, name }),
