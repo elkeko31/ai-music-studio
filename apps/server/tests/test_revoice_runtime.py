@@ -19,3 +19,41 @@ def test_voice_exchange_is_available_without_soulx_singer(monkeypatch, tmp_path)
     monkeypatch.setenv("AMS_SEEDVC_DIR", str(seedvc))
     monkeypatch.delenv("AMS_SINGER_PYTHON", raising=False)
     assert Converter.available() is None
+
+
+def test_cancel_stops_seedvc_worker_immediately(monkeypatch):
+    import pytest
+
+    class FakeStdin:
+        def write(self, _value):
+            pass
+
+        def flush(self):
+            pass
+
+    class FakeStdout:
+        def __iter__(self):
+            return iter(())
+
+    class FakeProcess:
+        def __init__(self):
+            self.stdin = FakeStdin()
+            self.stdout = FakeStdout()
+            self.killed = False
+
+        def poll(self):
+            return None
+
+        def kill(self):
+            self.killed = True
+
+    converter = Converter()
+    process = FakeProcess()
+    converter.proc = process
+    monkeypatch.setattr(converter, "_start", lambda _report: None)
+
+    with pytest.raises(RuntimeError, match="Cancelled"):
+        converter.convert("source.wav", "target.wav", "out.wav", 25, False, lambda _s: None, lambda: True)
+
+    assert process.killed
+    assert converter.proc is None
