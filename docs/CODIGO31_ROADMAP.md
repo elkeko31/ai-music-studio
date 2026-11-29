@@ -75,3 +75,9 @@ Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and
 - Each export is an immutable timestamped snapshot containing copied audio and a JSON manifest with recording metadata and SHA-256 checksums.
 - Snapshot export is separate from model training. The manifest explicitly records training_ready: false; no training job is launched.
 - Added a test for exclusion of non-clean recordings and manifest generation. Tests and desktop build still require execution in a full checkout.
+
+### Conversion safety and honest job status (2026-11-28)
+
+- Conversion requests now reject missing/unsupported files, files above 500 MB, stems outside 1 second–10 minutes, sample rates outside 16–192 kHz, and channel counts outside mono/stereo before starting the voice engine.
+- The UI no longer presents the backend's placeholder progress value as a real percentage. It shows the engine message and elapsed time, with an explicit note that the current engine does not report granular progress.
+- Added a test for rejecting a too-short conversion input. Full test execution and Windows build remain pending.
