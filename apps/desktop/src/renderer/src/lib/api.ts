@@ -39,7 +39,7 @@ export interface Codigo31LibraryFile {
   source_path?: string; imported?: number; category?: Codigo31VocalCategory; review_status?: Codigo31ReviewStatus; notes?: string; reviewed?: number
 }
 export interface Codigo31VoiceJob {
-  id: string; status: 'queued' | 'running' | 'done' | 'error'; progress: number; text: string
+  id: string; status: 'queued' | 'running' | 'done' | 'error' | 'cancelled'; progress: number; text: string
   error: string | null; result?: { file: string; seconds: number; profile: string } | null; elapsed: number
 }
 export interface TranscribedNote { pitch: number; startTime: number; duration: number; velocity: number; confidence: number }
@@ -209,6 +209,7 @@ export const api = {
     convert: (vocal_path: string, profile_id: string, steps = 25) =>
       post<{ job_id: string }>('/codigo31/voice/convert', { vocal_path, profile_id, steps }),
     job: (id: string) => get<Codigo31VoiceJob>(`/codigo31/voice/jobs/${encodeURIComponent(id)}`),
+    cancel: (id: string) => post<{ ok: boolean }>(`/codigo31/voice/jobs/${encodeURIComponent(id)}/cancel`, {}),
   },
 
   singer: {
