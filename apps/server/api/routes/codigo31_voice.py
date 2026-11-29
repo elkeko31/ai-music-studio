@@ -6,6 +6,7 @@ fine-tuned models: a clean, dry recording is used as the target voice reference.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import threading
@@ -24,6 +25,9 @@ router = APIRouter()
 HOME = Path.home() / ".ai-music-studio" / "codigo31"
 PROFILES = HOME / "voice-profiles"
 OUTPUTS = HOME / "converted-vocals"
+LIBRARY = HOME / "vocal-library"
+LIBRARY_INDEX = LIBRARY / "index.json"
+AUDIO_EXTENSIONS = {".wav", ".flac", ".aif", ".aiff"}
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
 
@@ -62,6 +66,134 @@ def _read_profile(profile_dir: Path) -> dict:
     except (OSError, ValueError):
         raise HTTPException(500, "Could not read voice profile metadata.")
     return {**data, "id": profile_dir.name}
+
+
+
+
+class ScanLibraryRequest(BaseModel):
+    folder: str
+
+
+class ImportLibraryRequest(BaseModel):
+    paths: list[str] = Field(min_length=1, max_length=300)
+
+
+def _audio_summary(path: Path) -> dict:
+    try:
+        info = sf.info(str(path))
+        if info.duration <= 0 or info.samplerate <= 0:
+            raise ValueError("Empty or invalid audio")
+        peak = 0.0
+        clipped = 0
+        total = 0
+        # Stream in chunks: do not load full-length recordings into RAM.
+        for block in sf.blocks(str(path), blocksize=262144, dtype="float32", always_2d=True):
+            if not len(block):
+                continue
+            absolute = np.abs(block)
+            peak = max(peak, float(np.max(absolute)))
+            clipped += int(np.count_nonzero(absolute >= 0.999))
+            total += int(absolute.size)
+        return {
+            "duration_seconds": round(float(info.duration), 2),
+            "sample_rate": int(info.samplerate),
+            "channels": int(info.channels),
+            "subtype": str(info.subtype),
+            "peak": round(peak, 4),
+            "clipped_percent": round((clipped / max(1, total)) * 100, 3),
+            "size_bytes": int(path.stat().st_size),
+            "usable": info.duration >= 2 and peak >= 0.003 and info.samplerate >= 16000,
+        }
+    except Exception as exc:
+        raise ValueError(f"{path.name}: {exc}") from exc
+
+
+def _read_library_index() -> list[dict]:
+    if not LIBRARY_INDEX.is_file():
+        return []
+    try:
+        data = json.loads(LIBRARY_INDEX.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def _write_library_index(items: list[dict]) -> None:
+    LIBRARY.mkdir(parents=True, exist_ok=True)
+    temp = LIBRARY_INDEX.with_suffix(".tmp")
+    temp.write_text(json.dumps(items, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp.replace(LIBRARY_INDEX)
+
+
+@router.post("/library/scan")
+async def scan_voice_library(req: ScanLibraryRequest):
+    folder = Path(req.folder).expanduser().resolve()
+    if not folder.is_dir():
+        raise HTTPException(400, "Choose an existing folder.")
+    found = []
+    for root, dirs, files in os.walk(folder, followlinks=False):
+        dirs[:] = [d for d in dirs if not (Path(root) / d).is_symlink()]
+        for filename in files:
+            path = Path(root) / filename
+            if path.suffix.lower() not in AUDIO_EXTENSIONS or path.is_symlink():
+                continue
+            try:
+                resolved = path.resolve()
+                resolved.relative_to(folder)
+                summary = _audio_summary(resolved)
+                found.append({"path": str(resolved), "name": path.name, **summary})
+            except (ValueError, OSError):
+                continue
+            if len(found) >= 300:
+                break
+        if len(found) >= 300:
+            break
+    found.sort(key=lambda x: x["name"].lower())
+    return {"folder": str(folder), "files": found, "truncated": len(found) >= 300}
+
+
+@router.post("/library/import")
+async def import_voice_library(req: ImportLibraryRequest):
+    LIBRARY.mkdir(parents=True, exist_ok=True)
+    existing = _read_library_index()
+    by_source = {item.get("source_path"): item for item in existing}
+    added, skipped = [], []
+    for raw in req.paths:
+        source = Path(raw).expanduser().resolve()
+        if not source.is_file() or source.suffix.lower() not in AUDIO_EXTENSIONS:
+            skipped.append({"path": raw, "reason": "Not a supported audio file"})
+            continue
+        if source.stat().st_size > 2 * 1024 * 1024 * 1024:
+            skipped.append({"path": raw, "reason": "File exceeds 2 GB"})
+            continue
+        if str(source) in by_source:
+            skipped.append({"path": raw, "reason": "Already imported"})
+            continue
+        try:
+            summary = _audio_summary(source)
+        except ValueError as exc:
+            skipped.append({"path": raw, "reason": str(exc)})
+            continue
+        if not summary["usable"]:
+            skipped.append({"path": raw, "reason": "Audio is silent, too short, or has a low sample rate"})
+            continue
+        item_id = uuid.uuid4().hex[:12]
+        safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", source.stem).strip("._")[:70] or "vocal"
+        dest = LIBRARY / f"{safe_name}-{item_id}{source.suffix.lower()}"
+        shutil.copy2(source, dest)
+        entry = {"id": item_id, "name": source.name, "source_path": str(source),
+                 "path": str(dest), "imported": int(time.time()), **summary}
+        existing.append(entry)
+        added.append(entry)
+    _write_library_index(existing)
+    return {"added": added, "skipped": skipped, "total": len(existing), "folder": str(LIBRARY)}
+
+
+@router.get("/library")
+async def list_voice_library():
+    items = _read_library_index()
+    return {"items": [item for item in items if Path(item.get("path", "")).is_file()],
+            "folder": str(LIBRARY)}
 
 
 @router.get("/profiles")
