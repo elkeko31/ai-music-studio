@@ -538,7 +538,7 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
     if (!r.ok) return r
   }
   log('Step 1/3: packages')
-  if (await run(singerPython(), ['-m', 'pip', 'install', 'munch==4.0.0', 'matplotlib', 'einops', 'psutil'], log) !== 0) {
+  if (await run(singerPython(), ['-m', 'pip', 'install', 'munch==4.0.0', 'matplotlib', 'einops'], log) !== 0) {
     return { ok: false, error: 'Installing the voice exchange packages failed (see log).' }
   }
   const d = seedvcDir()
