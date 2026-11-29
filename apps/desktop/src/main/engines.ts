@@ -564,7 +564,7 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
 
   log('Step 3/4: installing the pinned Seed-VC runtime packages')
   if (await run(seedvcPython(), ['-m', 'pip', 'install', 'numpy==1.26.4', 'transformers==4.46.3',
-    'accelerate', 'scipy==1.13.1', 'librosa==0.10.2', 'huggingface-hub>=0.28.1',
+    'accelerate', 'scipy==1.13.1', 'librosa==0.10.2', 'huggingface-hub>=0.28.1,<1.0',
     'munch==4.0.0', 'einops==0.8.0', 'hydra-core==1.3.2', 'pyyaml',
     'python-dotenv', 'soundfile==0.12.1', 'matplotlib'], log) !== 0) {
     return { ok: false, error: 'Installing the Seed-VC Python packages failed (see log).' }
