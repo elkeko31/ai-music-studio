@@ -28,6 +28,13 @@ export interface SingerVoice {
   id: string; name: string; path?: string; languages?: string[]; speakers?: string[]; vocoder?: string; vocoderInstalled?: boolean
   models?: { duration: boolean; pitch: boolean; variance: boolean }; author?: string; web?: string; readme?: string; error?: string
 }
+export interface Codigo31VoiceProfile {
+  id: string; name: string; source_name: string; duration_seconds: number; sample_rate: number; created: number; kind: string
+}
+export interface Codigo31VoiceJob {
+  id: string; status: 'queued' | 'running' | 'done' | 'error'; progress: number; text: string
+  error: string | null; result?: { file: string; seconds: number; profile: string } | null; elapsed: number
+}
 export interface TranscribedNote { pitch: number; startTime: number; duration: number; velocity: number; confidence: number }
 export interface TranscribedPart { stem: string; name: string; kind: string; method: string; program: number; notes: TranscribedNote[]; confidence: number; audio: string }
 export interface SongToMidiResult {
@@ -182,6 +189,16 @@ export const api = {
   },
 
   // DiffSinger voices sing a melody with lyrics (apps/server/api/routes/singer.py)
+  voiceLab: {
+    profiles: () => get<{ profiles: Codigo31VoiceProfile[]; folder: string; mode: string; description: string }>('/codigo31/voice/profiles'),
+    importProfile: (path: string, name: string) =>
+      post<Codigo31VoiceProfile>('/codigo31/voice/profiles/import', { path, name }),
+    deleteProfile: (id: string) => send<{ deleted: string }>('DELETE', `/codigo31/voice/profiles/${encodeURIComponent(id)}`),
+    convert: (vocal_path: string, profile_id: string, steps = 25) =>
+      post<{ job_id: string }>('/codigo31/voice/convert', { vocal_path, profile_id, steps }),
+    job: (id: string) => get<Codigo31VoiceJob>(`/codigo31/voice/jobs/${encodeURIComponent(id)}`),
+  },
+
   singer: {
     voices: () => get<{ voices: SingerVoice[]; folder: string; vocalsFolder: string; vocoders: string[]; vocoderLicence: string }>('/singer/voices'),
     importVoice: (path: string) => post<{ imported: Array<{ kind: string; id?: string; name?: string }> }>('/singer/voices/import', { path }),
