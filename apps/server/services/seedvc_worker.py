@@ -37,6 +37,30 @@ def _cpu_memory_error(cuda_available: bool, available_bytes: int) -> str | None:
     return None
 
 
+def _available_memory_bytes() -> int:
+    """Read free physical RAM without depending on optional packages."""
+    if os.name == "nt":
+        import ctypes
+
+        class MemoryStatus(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        status = MemoryStatus()
+        status.dwLength = ctypes.sizeof(status)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+            raise OSError("Windows could not report available physical memory")
+        return int(status.ullAvailPhys)
+    if hasattr(os, "sysconf"):
+        return int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_AVPHYS_PAGES"))
+    raise RuntimeError("Cannot determine available system memory")
+
+
 def main() -> None:
     repo, models = sys.argv[1], sys.argv[2]
     try:
@@ -49,10 +73,9 @@ def main() -> None:
         sys.modules.update({"dac": dac, "dac.nn": nn, "dac.nn.quantize": q})
         import torch
         import yaml
-        import psutil
         from transformers import WhisperModel
         cuda = torch.cuda.is_available()
-        memory_problem = _cpu_memory_error(cuda, psutil.virtual_memory().available)
+        memory_problem = _cpu_memory_error(cuda, _available_memory_bytes())
         if memory_problem:
             raise RuntimeError(memory_problem)
         if not cuda:                                      # the script loads whisper in float16, which the CPU cannot run
