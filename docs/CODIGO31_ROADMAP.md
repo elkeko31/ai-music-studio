@@ -41,3 +41,13 @@ Primary test target: Windows 11 on a modest PC with AMD Radeon Vega 3 integrated
 ## First implementation rule
 
 Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and relevant tests before considering a feature complete. Never overwrite source audio or silently upload private voice recordings.
+
+## Código31 Voice Lab — first implementation (2026-11-28)
+
+- Added a local personal voice-reference library: import a clean 4–30 second WAV/FLAC/AIFF singing sample, store it on the user's PC, list and delete profiles.
+- Added a vocal-stem conversion job using the existing Seed-VC worker. It writes a new WAV and never overwrites the source stem.
+- Added a dedicated Voice Lab screen and API wiring.
+- This first step is **reference-audio / zero-shot conversion**, not personal model training. It does not yet learn a durable Código31 voice model from the user's full 80-song vocal library.
+- Reference guidance: use a dry, isolated, representative singing phrase; ideally 8–15 seconds. Avoid backing vocals, heavy reverb, and other singers.
+- Runtime prerequisites: install the existing Singer and Voice exchange engines in Settings → AI Engines. The conversion model is resource-intensive; CPU-only PCs with limited RAM may take several minutes or fail to load.
+- Next: add a non-destructive recording-library importer, automatic vocal segmentation/quality checks, A/B audition, and evaluate a separately licensed fine-tuning path before any training implementation.
