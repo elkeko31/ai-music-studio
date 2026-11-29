@@ -41,3 +41,35 @@ def test_profile_ids_cannot_escape_profile_folder(tmp_path, monkeypatch):
     assert not voice._safe_id("../outside")
     with pytest.raises(HTTPException):
         voice._profile_dir("../outside")
+
+def test_library_scan_and_import_copy_original_without_modifying_it(tmp_path, monkeypatch):
+    source_dir = tmp_path / "source"
+    source_dir.mkdir()
+    library_dir = tmp_path / "library"
+    monkeypatch.setattr(voice, "LIBRARY", library_dir)
+    monkeypatch.setattr(voice, "LIBRARY_INDEX", library_dir / "index.json")
+    source = source_dir / "my vocal take.wav"
+    sr = 44100
+    t = np.arange(sr * 3, dtype=np.float32) / sr
+    audio = (0.2 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+    sf.write(source, audio, sr)
+    before = source.read_bytes()
+
+    scan = asyncio.run(voice.scan_voice_library(voice.ScanLibraryRequest(folder=str(source_dir))))
+    assert len(scan["files"]) == 1
+    assert scan["files"][0]["usable"] is True
+    assert scan["files"][0]["duration_seconds"] == 3.0
+
+    imported = asyncio.run(voice.import_voice_library(voice.ImportLibraryRequest(paths=[str(source)])))
+    assert len(imported["added"]) == 1
+    copied = imported["added"][0]["path"]
+    assert (library_dir / "index.json").is_file()
+    with open(copied, "rb") as handle:
+        assert handle.read() == before
+    assert source.read_bytes() == before
+
+    listed = asyncio.run(voice.list_voice_library())
+    assert len(listed["items"]) == 1
+    duplicate = asyncio.run(voice.import_voice_library(voice.ImportLibraryRequest(paths=[str(source)])))
+    assert not duplicate["added"]
+    assert duplicate["skipped"][0]["reason"] == "Already imported"
