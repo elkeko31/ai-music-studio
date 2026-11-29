@@ -132,6 +132,24 @@ def test_export_dataset_contains_only_approved_clean_solo_recordings(tmp_path, m
     assert manifest["items"][0]["sha256"]
     assert (Path(result["folder"]) / manifest["items"][0]["file"]).is_file()
 
+def test_job_updates_and_reads_use_a_consistent_snapshot(monkeypatch):
+    job_id = "c" * 12
+    monkeypatch.setitem(voice._jobs, job_id, {
+        "id": job_id, "status": "queued", "progress": 0,
+        "text": "Waiting", "error": None, "result": None, "created": 1.0
+    })
+
+    voice._update_job(job_id, status="running", progress=25, text="Converting")
+    snapshot = asyncio.run(voice.get_job(job_id))
+
+    assert snapshot["status"] == "running"
+    assert snapshot["progress"] == 25
+    assert snapshot["text"] == "Converting"
+    assert "created" not in snapshot
+
+    voice._update_job(job_id, progress=50)
+    assert snapshot["progress"] == 25
+
 def test_convert_rejects_too_short_source_before_engine_start(tmp_path):
     source = tmp_path / "short_stem.wav"
     sf.write(source, np.ones(22050, dtype=np.float32) * 0.1, 44100)
