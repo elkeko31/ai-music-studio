@@ -47,6 +47,8 @@ async def stop():
 async def generate(req: GenerateRequest):
     try:
         return yue2_runtime.submit(req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     except Exception as exc:
         _http_error(exc)
 
