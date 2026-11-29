@@ -599,7 +599,7 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
     "snapshot_download('nvidia/bigvgan_v2_44khz_128band_512x', allow_patterns=['config.json', 'bigvgan_generator.pt'], local_dir=os.path.join(m, 'bigvgan'))",
     "snapshot_download('openai/whisper-small', allow_patterns=['*.json', '*.txt', '*.safetensors'], local_dir=os.path.join(m, 'whisper-small'))",
     "print('models ready')",
-  ].join('\\n')
+  ].join('\n')
   if (await run(seedvcPython(), ['-c', script, m], log, { HF_HOME: join(d, 'hf'), HF_HUB_ENABLE_HF_TRANSFER: '0' }) !== 0) {
     return { ok: false, error: 'Downloading the Seed-VC models failed (see log). Press Install again: finished parts are kept.' }
   }
