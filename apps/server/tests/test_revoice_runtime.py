@@ -50,7 +50,7 @@ def test_cancel_stops_seedvc_worker_immediately(monkeypatch):
     converter = Converter()
     process = FakeProcess()
     converter.proc = process
-    monkeypatch.setattr(converter, "_start", lambda _report: None)
+    monkeypatch.setattr(converter, "_start", lambda *_args: None)
 
     with pytest.raises(RuntimeError, match="Cancelled"):
         converter.convert("source.wav", "target.wav", "out.wav", 25, False, lambda _s: None, lambda: True)
