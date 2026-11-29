@@ -5,7 +5,8 @@ on:
     branches: [codigo31-dev]
     paths:
       - "apps/server/**"
-      - "apps/desktop/src/main/**"\n      - "apps/desktop/src/renderer/src/**"
+      - "apps/desktop/src/main/**"
+      - "apps/desktop/src/renderer/src/**"
       - "apps/desktop/src/renderer/src/components/voice-lab/**"
       - ".github/workflows/codigo31-validation.yml"
   workflow_dispatch:
