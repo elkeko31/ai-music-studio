@@ -1,0 +1,146 @@
+import React, { useEffect, useState } from 'react'
+import { api, type Codigo31VoiceProfile, type Codigo31VoiceJob } from '../../lib/api'
+import { tr } from '../../i18n/tr'
+
+const panel: React.CSSProperties = {
+  background: 'var(--bg-secondary)', border: '1px solid var(--border)', borderRadius: 10,
+  padding: 16, display: 'flex', flexDirection: 'column', gap: 12
+}
+const muted: React.CSSProperties = { color: 'var(--text-secondary)', fontSize: 12, lineHeight: 1.5 }
+
+export function VoiceLab(): React.ReactElement {
+  const [profiles, setProfiles] = useState<Codigo31VoiceProfile[]>([])
+  const [name, setName] = useState('Código31')
+  const [selected, setSelected] = useState('')
+  const [referenceBusy, setReferenceBusy] = useState(false)
+  const [vocalBusy, setVocalBusy] = useState(false)
+  const [job, setJob] = useState<Codigo31VoiceJob | null>(null)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  const refresh = async (): Promise<void> => {
+    const r = await api.voiceLab.profiles()
+    setProfiles(r.profiles)
+    if (!selected && r.profiles.length) setSelected(r.profiles[0].id)
+  }
+
+  useEffect(() => { void refresh().catch((e: Error) => setError(e.message)) }, [])
+  useEffect(() => {
+    if (!job || (job.status !== 'queued' && job.status !== 'running')) return
+    const timer = window.setInterval(() => {
+      api.voiceLab.job(job.id).then(setJob).catch((e: Error) => setError(e.message))
+    }, 1500)
+    return () => window.clearInterval(timer)
+  }, [job?.id, job?.status])
+
+  const addProfile = async (): Promise<void> => {
+    setError(''); setNotice('')
+    if (!name.trim()) { setError('Escribe un nombre para el perfil.'); return }
+    const files = await window.api.dialog.openAudio()
+    const path = files?.[0]
+    if (!path) return
+    setReferenceBusy(true)
+    try {
+      const p = await api.voiceLab.importProfile(path, name.trim())
+      await refresh()
+      setSelected(p.id)
+      setNotice(`Referencia guardada: ${p.name} (${p.duration_seconds.toFixed(1)} s).`)
+    } catch (e) { setError((e as Error).message) }
+    finally { setReferenceBusy(false) }
+  }
+
+  const convert = async (): Promise<void> => {
+    setError(''); setNotice(''); setJob(null)
+    if (!selected) { setError('Primero agrega una referencia de tu voz.'); return }
+    const files = await window.api.dialog.openAudio()
+    const path = files?.[0]
+    if (!path) return
+    setVocalBusy(true)
+    try {
+      const r = await api.voiceLab.convert(path, selected, 25)
+      setJob({ id: r.job_id, status: 'queued', progress: 0, text: 'En cola', error: null, elapsed: 0 })
+    } catch (e) { setError((e as Error).message) }
+    finally { setVocalBusy(false) }
+  }
+
+  const remove = async (id: string): Promise<void> => {
+    if (!window.confirm('¿Eliminar este perfil de voz? No se borrarán tus grabaciones originales.')) return
+    try {
+      await api.voiceLab.deleteProfile(id)
+      if (selected === id) setSelected('')
+      await refresh()
+    } catch (e) { setError((e as Error).message) }
+  }
+
+  return (
+    <div style={{ height: '100%', overflow: 'auto', padding: 22, display: 'flex', flexDirection: 'column', gap: 18, maxWidth: 1100, margin: '0 auto', color: 'var(--text-primary)' }}>
+      <header>
+        <div style={{ color: 'var(--accent-light)', fontSize: 11, fontWeight: 800, letterSpacing: '0.14em' }}>CÓDIGO31 · VOICE LAB</div>
+        <h1 style={{ margin: '6px 0', fontSize: 25 }}>Tu voz. Tu interpretación.</h1>
+        <p style={muted}>Convierte una pista vocal cantada usando una grabación tuya como referencia. El audio original se conserva; el resultado se guarda como un WAV nuevo.</p>
+      </header>
+
+      <section style={panel}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>1. Crear perfil de voz</h2>
+        <p style={muted}>Usa una toma limpia, seca y sin música: idealmente 8–15 segundos cantando. El sistema acepta de 4 a 30 segundos. Evita coros, reverberación fuerte y voces de otras personas.</p>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Nombre del perfil"
+            style={{ flex: '1 1 220px', minWidth: 180, background: 'var(--bg-primary)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 7, padding: '9px 11px' }} />
+          <button onClick={() => void addProfile()} disabled={referenceBusy} style={{ padding: '9px 15px', border: 0, borderRadius: 7, background: 'var(--accent)', color: 'white', fontWeight: 700, cursor: 'pointer' }}>
+            {referenceBusy ? 'Guardando…' : '＋ Importar grabación'}
+          </button>
+        </div>
+        <p style={muted}>La referencia se guarda localmente en tu PC. No se sube a la nube.</p>
+        {profiles.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 8 }}>
+            {profiles.map((p) => (
+              <div key={p.id} style={{ border: selected === p.id ? '1px solid var(--accent)' : '1px solid var(--border)', borderRadius: 8, padding: 10, background: 'var(--bg-primary)' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                  <input type="radio" checked={selected === p.id} onChange={() => setSelected(p.id)} />
+                  <strong>{p.name}</strong>
+                </label>
+                <div style={{ ...muted, margin: '5px 0' }}>{p.duration_seconds.toFixed(1)} s · {p.sample_rate} Hz</div>
+                <button onClick={() => void remove(p.id)} style={{ background: 'transparent', color: 'var(--red)', border: 0, cursor: 'pointer', padding: 0, fontSize: 11 }}>Eliminar perfil</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section style={panel}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>2. Convertir una pista vocal</h2>
+        <p style={muted}>Selecciona un stem vocal aislado en WAV, FLAC o AIFF. Se generará otra pista con la interpretación, melodía y tiempos de la toma original, usando tu perfil como referencia.</p>
+        <div>
+          <button onClick={() => void convert()} disabled={vocalBusy || !selected} style={{ padding: '10px 16px', border: 0, borderRadius: 7, background: 'var(--accent)', color: 'white', fontWeight: 700, cursor: 'pointer', opacity: !selected ? 0.5 : 1 }}>
+            {vocalBusy ? 'Preparando…' : 'Elegir stem vocal y convertir'}
+          </button>
+        </div>
+        {job && (
+          <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+              <strong>{job.text}</strong><span>{job.progress}%</span>
+            </div>
+            <div style={{ height: 6, background: 'var(--bg-primary)', borderRadius: 8, margin: '9px 0', overflow: 'hidden' }}>
+              <div style={{ width: `${job.progress}%`, height: '100%', background: 'var(--accent)' }} />
+            </div>
+            {job.status === 'done' && job.result && (
+              <div style={{ ...muted, display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                <span>Listo · {job.result.seconds.toFixed(1)} s · {job.result.profile}</span>
+                <button onClick={() => void window.api.shell.openPath(job.result!.file)} style={{ border: 0, background: 'transparent', color: 'var(--accent-light)', cursor: 'pointer' }}>Abrir archivo</button>
+              </div>
+            )}
+            {job.status === 'error' && <p style={{ color: 'var(--red)', fontSize: 12 }}>{job.error}</p>}
+          </div>
+        )}
+      </section>
+
+      <section style={{ ...panel, borderColor: 'var(--border-mid)' }}>
+        <h2 style={{ margin: 0, fontSize: 14 }}>Importante: cómo funciona</h2>
+        <p style={muted}>Esta primera versión usa conversión por referencia (Seed-VC, zero-shot): no entrena todavía un modelo exclusivo con tus 80 canciones. Sirve para probar el parecido con una buena muestra de tu voz. El entrenamiento personalizado y la preparación automática de tu biblioteca vocal serán etapas posteriores.</p>
+        <p style={muted}>Necesita tener instalados “Singer” y “Voice exchange” en Configuración → AI Engines. En tu PC con memoria limitada, la conversión puede tardar varios minutos y conviene probar primero con stems cortos.</p>
+      </section>
+      {notice && <p style={{ color: 'var(--green)', fontSize: 12 }}>{notice}</p>}
+      {error && <p style={{ color: 'var(--red)', fontSize: 12 }}>{error}</p>}
+    </div>
+  )
+}
