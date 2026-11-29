@@ -1,0 +1,54 @@
+name: Código31 YuE2 CPU runtime
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codigo31-dev]
+    paths:
+      - ".github/workflows/codigo31-yue2-runtime.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-yue2-cpu:
+    name: Build pinned YuE2 CPU server (Windows x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Código31
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned yue2.cpp source
+        uses: actions/checkout@v4
+        with:
+          repository: ServeurpersoCom/yue2.cpp
+          ref: e646d5228911ae1b81ac2a261115a255848ce85f
+          path: third_party/yue2.cpp
+          submodules: recursive
+
+      - name: Configure CPU-only runtime
+        working-directory: third_party/yue2.cpp
+        run: cmake -S . -B build -A x64
+
+      - name: Build yue-server
+        working-directory: third_party/yue2.cpp
+        run: cmake --build build --config Release --target yue-server --parallel
+
+      - name: Verify server binary
+        shell: pwsh
+        run: |
+          $exe = "third_party/yue2.cpp/build/Release/yue-server.exe"
+          if (!(Test-Path $exe)) {
+            Get-ChildItem "third_party/yue2.cpp/build" -Recurse -Filter "yue-server.exe" | Format-Table FullName
+            throw "yue-server.exe was not produced"
+          }
+          Get-Item $exe | Select-Object FullName, Length
+
+      - name: Upload CPU runtime (no model weights)
+        uses: actions/upload-artifact@v4
+        with:
+          name: codigo31-yue2-cpu-runtime
+          path: |
+            third_party/yue2.cpp/build/Release/yue-server.exe
+          if-no-files-found: error
+          retention-days: 14
