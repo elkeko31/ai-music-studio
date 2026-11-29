@@ -106,3 +106,12 @@ Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and
 - The installer verifies the required DiT, RMVPE, CAMPPlus, BigVGAN, and Whisper files after downloading them. It does not report success when a required checkpoint or Whisper weight is missing.
 - Added a branch-specific GitHub Actions workflow for the Voice Lab server tests and Windows desktop typecheck. Its results are being checked; a successful typecheck or unit-test run does not replace a real Windows model-load and singing-conversion test.
 - The conversion path uses the user's imported reference profile directly. The vocal-library dataset preparation remains a separate future training stage; it does not claim to fine-tune a personal model.
+
+
+### YuE2 full-song engine — first planning step (2026-11-29)
+
+- Replaced the obsolete YuE v1 catalogue entry with YuE2: full songs with vocals and an editable melody/chord score, using the native `yue2.cpp` runtime.
+- Corrected the licence description: the runtime is MIT, while YuE2-3B/VAE model weights have separate CC BY-NC 4.0 terms with an individual-creator permission; SheetSage2 cover transcription has separate terms.
+- Added `docs/CODIGO31_YUE2_INTEGRATION.md` with the proposed local-server architecture, model-download safeguards, hardware limits, licensing and implementation milestones.
+- This is a planning/catalog change only. YuE2 is not installed or callable in the app yet; no model weights or binaries were added to the installer.
+- The target PC's AMD Radeon Vega 3 path must not be auto-selected: upstream reports AMD/Intel Vulkan as experimental and Radeon integrated graphics can produce unintelligible vocals. CPU mode is supported by the C++ runtime but is expected to be very slow; the app must check free RAM before model load.
