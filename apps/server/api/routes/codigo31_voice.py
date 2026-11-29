@@ -18,6 +18,7 @@ import numpy as np
 import soundfile as sf
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+from typing import Literal
 
 from services import revoice
 
@@ -76,6 +77,12 @@ class ScanLibraryRequest(BaseModel):
 
 class ImportLibraryRequest(BaseModel):
     paths: list[str] = Field(min_length=1, max_length=300)
+
+
+class ReviewLibraryRequest(BaseModel):
+    category: Literal["clean_solo", "processed_solo", "double", "backing_vocal", "music_bleed", "unknown"]
+    review_status: Literal["pending", "approved", "rejected"] = "pending"
+    notes: str = Field(default="", max_length=500)
 
 
 def _audio_summary(path: Path) -> dict:
@@ -182,12 +189,30 @@ async def import_voice_library(req: ImportLibraryRequest):
         dest = LIBRARY / f"{safe_name}-{item_id}{source.suffix.lower()}"
         shutil.copy2(source, dest)
         entry = {"id": item_id, "name": source.name, "source_path": str(source),
-                 "path": str(dest), "imported": int(time.time()), **summary}
+                 "path": str(dest), "imported": int(time.time()), "category": "unknown",\n                 "review_status": "pending", "notes": "", **summary}
         existing.append(entry)
         by_source[str(source)] = entry
         added.append(entry)
     _write_library_index(existing)
     return {"added": added, "skipped": skipped, "total": len(existing), "folder": str(LIBRARY)}
+
+
+@router.patch("/library/{item_id}")
+async def review_voice_library_item(item_id: str, req: ReviewLibraryRequest):
+    if not _safe_id(item_id):
+        raise HTTPException(400, "Invalid vocal library item ID.")
+    items = _read_library_index()
+    match = next((item for item in items if item.get("id") == item_id), None)
+    if not match or not Path(match.get("path", "")).is_file():
+        raise HTTPException(404, "Vocal library item not found.")
+    if req.review_status == "approved" and req.category != "clean_solo":
+        raise HTTPException(400, "Only recordings classified as clean solo vocals can be approved for training.")
+    match["category"] = req.category
+    match["review_status"] = req.review_status
+    match["notes"] = req.notes.strip()
+    match["reviewed"] = int(time.time())
+    _write_library_index(items)
+    return match
 
 
 @router.get("/library")
