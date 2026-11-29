@@ -97,6 +97,16 @@ export function singerPython(): string {
   return join(singerDir(), 'Scripts', 'python.exe')
 }
 
+// Seed-VC has newer PyTorch/Transformers requirements than SoulX-Singer. Keep it isolated so
+// installing the voice-conversion engine cannot silently break the built-in singer.
+export function seedvcVenvDir(): string {
+  return join(app.getPath('userData'), 'engines', 'venv-seedvc')
+}
+
+export function seedvcPython(): string {
+  return join(seedvcVenvDir(), 'Scripts', 'python.exe')
+}
+
 export function singerModels(): string {
   return join(modelsDir(), 'soulx-singer')
 }
@@ -110,7 +120,7 @@ export function seedvcDir(): string {
 
 export function hasVoiceChange(): boolean {
   const d = seedvcDir()
-  return existsSync(singerPython()) && existsSync(join(d, 'repo', 'inference.py')) &&
+  return existsSync(seedvcPython()) && existsSync(join(d, 'repo', 'inference.py')) &&
     existsSync(join(d, 'models', 'dit', 'DiT_seed_v2_uvit_whisper_base_f0_44k_bigvgan_pruned_ft_ema_v2.pth')) &&
     existsSync(join(d, 'models', 'bigvgan', 'bigvgan_generator.pt')) && existsSync(join(d, 'models', 'whisper-small', 'config.json')) &&
     existsSync(join(d, 'models', 'rmvpe', 'rmvpe.pt')) && existsSync(join(d, 'models', 'campplus', 'campplus_cn_common.bin'))
@@ -531,20 +541,39 @@ async function installSinger(py: PythonCmd | null, torchVariant: string, log: (l
 }
 
 async function installVoiceChange(py: PythonCmd | null, torchVariant: string, log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
-  // it runs in the singer's environment: without it, the singer is installed first (its voices are needed anyway)
-  if (!existsSync(singerPython())) {
-    log('The voice exchange needs the singer: installing it first.')
-    const r = await installSinger(py, torchVariant, log)
-    if (!r.ok) return r
+  if (!py) return { ok: false, error: 'Python 3.10 to 3.12 was not found.' }
+  const minor = Number(py.version.split('.')[1])
+  if (minor < 10 || minor > 12) return { ok: false, error: `Seed-VC needs Python 3.10 to 3.12 (found ${py.version}). Install Python 3.11 and try again.` }
+
+  // Seed-VC pins newer PyTorch, Transformers and Hugging Face Hub versions than SoulX-Singer.
+  // A dedicated environment prevents one engine's installer from breaking the other.
+  log('Step 1/4: creating the isolated Seed-VC environment')
+  if (!existsSync(seedvcPython())) {
+    mkdirSync(join(seedvcVenvDir(), '..'), { recursive: true })
+    if (await run(py.cmd, [...py.args, '-m', 'venv', seedvcVenvDir()], log) !== 0) {
+      return { ok: false, error: 'Could not create the Seed-VC Python environment.' }
+    }
+    await run(seedvcPython(), ['-m', 'pip', 'install', '--upgrade', 'pip'], log)
   }
-  log('Step 1/3: packages')
-  if (await run(singerPython(), ['-m', 'pip', 'install', 'munch==4.0.0', 'matplotlib', 'einops'], log) !== 0) {
-    return { ok: false, error: 'Installing the voice exchange packages failed (see log).' }
+
+  const index = torchVariant === 'cuda' ? 'https://download.pytorch.org/whl/cu121' : 'https://download.pytorch.org/whl/cpu'
+  log(`Step 2/4: installing Seed-VC PyTorch 2.4 (${torchVariant === 'cuda' ? 'NVIDIA CUDA' : 'CPU'} build)`)
+  if (await run(seedvcPython(), ['-m', 'pip', 'install', 'torch==2.4.0', 'torchaudio==2.4.0', '--index-url', index], log) !== 0) {
+    return { ok: false, error: 'Installing PyTorch 2.4 for Seed-VC failed (see log).' }
   }
+
+  log('Step 3/4: installing the pinned Seed-VC runtime packages')
+  if (await run(seedvcPython(), ['-m', 'pip', 'install', 'numpy==1.26.4', 'transformers==4.46.3',
+    'accelerate', 'scipy==1.13.1', 'librosa==0.10.2', 'huggingface-hub>=0.28.1',
+    'munch==4.0.0', 'einops==0.8.0', 'hydra-core==1.3.2', 'pyyaml',
+    'python-dotenv', 'soundfile==0.12.1', 'matplotlib'], log) !== 0) {
+    return { ok: false, error: 'Installing the Seed-VC Python packages failed (see log).' }
+  }
+
   const d = seedvcDir()
   const repo = join(d, 'repo')
   if (!existsSync(join(repo, 'inference.py'))) {
-    log('Step 2/3: Seed-VC (GPL-3) from GitHub')
+    log('Step 4/4: fetching Seed-VC (GPL-3) from GitHub')
     mkdirSync(d, { recursive: true })
     const zip = join(tmpdir(), 'seed-vc.zip')
     try { await download(`https://codeload.github.com/Plachtaa/seed-vc/zip/${SEEDVC_COMMIT}`, zip, log) } catch (e) {
@@ -556,8 +585,8 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
     if (existsSync(unpacked)) { try { rmSync(repo, { recursive: true, force: true }) } catch { /* none */ } ; renameSync(unpacked, repo) }
     if (!existsSync(join(repo, 'inference.py'))) return { ok: false, error: 'Seed-VC was unpacked, but its files are not where expected.' }
   }
-  log('Step 3/3: the voice exchange models (about 2.4 GB)')
-  // plain files (local_dir), no Hugging Face cache: its symbolic links fail on Windows without admin rights
+
+  log('Downloading the Seed-VC models (about 2.4 GB)')
   const m = join(d, 'models')
   const script = [
     'import sys, os',
@@ -570,13 +599,12 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
     "snapshot_download('nvidia/bigvgan_v2_44khz_128band_512x', allow_patterns=['config.json', 'bigvgan_generator.pt'], local_dir=os.path.join(m, 'bigvgan'))",
     "snapshot_download('openai/whisper-small', allow_patterns=['*.json', '*.txt', '*.safetensors'], local_dir=os.path.join(m, 'whisper-small'))",
     "print('models ready')",
-  ].join('\n')
-  if (await run(singerPython(), ['-c', script, m], log, { HF_HOME: join(d, 'hf'), HF_HUB_ENABLE_HF_TRANSFER: '0' }) !== 0) {
-    return { ok: false, error: 'Downloading the voice exchange models failed (see log). Press Install again: finished parts are kept.' }
+  ].join('\\n')
+  if (await run(seedvcPython(), ['-c', script, m], log, { HF_HOME: join(d, 'hf'), HF_HUB_ENABLE_HF_TRANSFER: '0' }) !== 0) {
+    return { ok: false, error: 'Downloading the Seed-VC models failed (see log). Press Install again: finished parts are kept.' }
   }
   return { ok: true }
 }
-
 async function installAce15(py: PythonCmd | null, torchVariant: string, log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
   if (!py) return { ok: false, error: 'Python 3.11 or 3.12 was not found.' }
   const minor = Number(py.version.split('.')[1])
