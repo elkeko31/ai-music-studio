@@ -51,3 +51,12 @@ Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and
 - Reference guidance: use a dry, isolated, representative singing phrase; ideally 8–15 seconds. Avoid backing vocals, heavy reverb, and other singers.
 - Runtime prerequisites: install the existing Singer and Voice exchange engines in Settings → AI Engines. The conversion model is resource-intensive; CPU-only PCs with limited RAM may take several minutes or fail to load.
 - Next: add a non-destructive recording-library importer, automatic vocal segmentation/quality checks, A/B audition, and evaluate a separately licensed fine-tuning path before any training implementation.
+
+### Vocal library preparation — second implementation step (2026-11-28)
+
+- Added recursive folder scan for WAV, FLAC and AIFF recordings (up to 300 files per scan).
+- Audio metadata is analyzed in streaming blocks to avoid loading long recordings into RAM: duration, sample rate, channels, peak and clipped-sample percentage.
+- Added explicit selection and local copy into the Código31 vocal library. Original recordings are never moved, renamed or modified.
+- Duplicate imports are detected, including repeated selections in one import operation. Unsupported, silent, too-short and low-sample-rate files are not accepted.
+- This is technical intake and organization only. A human listening/voice-identity review is still required before any file is treated as clean solo-vocal training material.
+- Automated tests were added for profile validation, scan/import behavior, source preservation and duplicate handling; execution is still pending in a full checkout/Windows build environment.
