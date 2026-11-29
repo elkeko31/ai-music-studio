@@ -30,7 +30,7 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install --upgrade pip fastapi pydantic numpy soundfile pytest pytest-asyncio python-multipart pyyaml
       - name: Run Código31 Voice Lab tests
-        run: python -m pytest -q tests/test_codigo31_voice.py tests/test_seedvc_worker.py tests/test_revoice_runtime.py
+        run: python -m pytest -q tests/test_codigo31_voice.py tests/test_seedvc_worker.py tests/test_revoice_runtime.py tests/test_yue2_runtime.py
 
   desktop-typecheck:
     name: Windows desktop typecheck
