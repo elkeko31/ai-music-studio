@@ -124,7 +124,7 @@ class Converter:
             return "The voice exchange is not installed yet (Settings → AI Engines → Voice exchange)."
         return None
 
-    def _start(self, report) -> None:
+    def _start(self, report, cancelled=lambda: False) -> None:
         if self.proc and self.proc.poll() is None:
             return
         d = os.environ["AMS_SEEDVC_DIR"]
@@ -133,10 +133,28 @@ class Converter:
         self.proc = subprocess.Popen([os.environ["AMS_SEEDVC_PYTHON"], "-u", str(Path(__file__).with_name("seedvc_worker.py")),
                                       os.path.join(d, "repo"), os.path.join(d, "models")], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=None, text=True, encoding="utf-8", env=env, cwd=str(SERVER))
+        messages: queue.Queue[str | None] = queue.Queue()
+
+        def read_stdout():
+            try:
+                for line in self.proc.stdout:
+                    messages.put(line)
+            finally:
+                messages.put(None)
+
+        threading.Thread(target=read_stdout, name="seedvc-startup", daemon=True).start()
         try:
             while True:
-                line = self.proc.stdout.readline()
-                if not line:
+                if cancelled():
+                    self.stop()
+                    raise RuntimeError("Cancelled")
+                try:
+                    line = messages.get(timeout=0.25)
+                except queue.Empty:
+                    if self.proc is None or self.proc.poll() is not None:
+                        raise RuntimeError("The voice exchange stopped while loading (see the log).")
+                    continue
+                if line is None:
                     raise RuntimeError("The voice exchange stopped while loading (see the log).")
                 msg = _json(line)
                 if msg.get("ready"):
@@ -149,7 +167,12 @@ class Converter:
 
     def convert(self, source: str, target: str, out: str, steps: int, auto_f0: bool, report, cancelled) -> str:
         with self.lock:
-            self._start(report)
+            if cancelled():
+                raise RuntimeError("Cancelled")
+            self._start(report, cancelled)
+            if cancelled():
+                self.stop()
+                raise RuntimeError("Cancelled")
             report("Changing the voice")
             self.proc.stdin.write(json.dumps({"source": source, "target": target, "out": out, "steps": steps, "auto_f0": auto_f0}) + "\n")
             self.proc.stdin.flush()
