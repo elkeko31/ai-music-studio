@@ -159,3 +159,21 @@ def test_convert_rejects_too_short_source_before_engine_start(tmp_path):
         ))
     assert exc.value.status_code == 400
     assert "between 1 second and 10 minutes" in str(exc.value.detail)
+
+
+def test_cancel_voice_job_sets_worker_event_and_updates_status_text(monkeypatch):
+    import threading
+
+    job_id = "d" * 12
+    event = threading.Event()
+    monkeypatch.setitem(voice._jobs, job_id, {
+        "id": job_id, "status": "running", "progress": 25, "text": "Changing voice",
+        "error": None, "result": None, "created": 1.0
+    })
+    monkeypatch.setitem(voice._job_cancel, job_id, event)
+
+    result = asyncio.run(voice.cancel_job(job_id))
+
+    assert result == {"ok": True}
+    assert event.is_set()
+    assert voice._jobs[job_id]["text"] == "Cancelling conversion"
