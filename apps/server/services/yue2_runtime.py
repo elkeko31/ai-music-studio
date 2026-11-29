@@ -105,7 +105,7 @@ def status() -> dict[str, Any]:
         "free_ram_gb": round(free, 2) if free is not None else None,
         "minimum_free_ram_gb": MIN_FREE_RAM_GB,
         "missing": missing,
-        "ready_to_start": not missing and (free is None or free >= MIN_FREE_RAM_GB),
+        "ready_to_start": not missing and free is not None and free >= MIN_FREE_RAM_GB,
         "paths": _paths(),
         "logs": logs,
         "note": "CPU mode is the safe first test on integrated Radeon graphics; generation may be very slow.",
@@ -150,7 +150,9 @@ def start() -> dict:
         if missing:
             raise Yue2Error("YuE2 files are missing: " + "; ".join(missing))
         free = _free_ram_gb()
-        if free is not None and free < MIN_FREE_RAM_GB:
+        if free is None:
+            raise Yue2Error("Could not measure available system RAM. YuE2 will not start without a memory safety check.")
+        if free < MIN_FREE_RAM_GB:
             raise Yue2Error(f"Only {free:.1f} GB RAM is free. YuE2 requires at least {MIN_FREE_RAM_GB:.0f} GB free before loading.")
         command = [
             str(EXECUTABLE), "--model", str(BACKBONE), "--vae", str(VAE),
