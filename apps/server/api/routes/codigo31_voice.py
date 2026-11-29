@@ -35,6 +35,14 @@ _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
 
 
+def _update_job(job_id: str, **changes) -> None:
+    """Update a conversion job atomically for concurrent API polling."""
+    with _jobs_lock:
+        job = _jobs.get(job_id)
+        if job is not None:
+            job.update(changes)
+
+
 class ImportProfile(BaseModel):
     path: str
     name: str = Field(min_length=1, max_length=60)
@@ -359,17 +367,17 @@ async def convert_vocal(req: ConvertRequest):
 
     def work():
         try:
-            job.update(status="running", progress=5, text="Loading personal voice reference")
+            _update_job(job_id, status="running", progress=5, text="Loading personal voice reference")
             def report(message: str):
-                job.update(progress=25, text=message)
+                _update_job(job_id, progress=25, text=message)
             made = revoice.converter.convert(str(source), str(profile / "prompt.wav"), str(out),
                                              req.steps, False, report, lambda: False)
             info = sf.info(made)
-            job.update(status="done", progress=100, text="Voice conversion complete",
-                       result={"file": made, "seconds": round(info.duration, 2),
-                               "profile": meta["name"]})
+            _update_job(job_id, status="done", progress=100, text="Voice conversion complete",
+                        result={"file": made, "seconds": round(info.duration, 2),
+                                "profile": meta["name"]})
         except Exception as exc:
-            job.update(status="error", error=f"{type(exc).__name__}: {exc}", text="Voice conversion failed")
+            _update_job(job_id, status="error", error=f"{type(exc).__name__}: {exc}", text="Voice conversion failed")
     threading.Thread(target=work, daemon=True, name=f"c31-voice-{job_id}").start()
     return {"job_id": job_id}
 
@@ -377,7 +385,8 @@ async def convert_vocal(req: ConvertRequest):
 @router.get("/jobs/{job_id}")
 async def get_job(job_id: str):
     with _jobs_lock:
-        job = _jobs.get(job_id)
+        current = _jobs.get(job_id)
+        job = dict(current) if current is not None else None
     if not job:
         raise HTTPException(404, "Voice conversion job not found.")
     return {k: v for k, v in job.items() if k != "created"} | {"elapsed": round(time.time() - job["created"], 1)}
