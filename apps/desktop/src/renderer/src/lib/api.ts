@@ -38,6 +38,17 @@ export interface Codigo31LibraryFile {
   subtype: string; peak: number; clipped_percent: number; size_bytes: number; usable: boolean
   source_path?: string; imported?: number; category?: Codigo31VocalCategory; review_status?: Codigo31ReviewStatus; notes?: string; reviewed?: number
 }
+export interface Yue2Status {
+  engine: string; running: boolean; healthy: boolean; device: string; host: string; port: number
+  free_ram_gb: number | null; minimum_free_ram_gb: number; missing: string[]; ready_to_start: boolean
+  paths: { runtime: string; backbone: string; vae: string; models_folder: string }; logs: string[]; note: string
+}
+export interface Yue2Job {
+  job_id?: string; id?: string; status: 'queued' | 'running' | 'done' | 'error' | 'cancelled'
+  progress?: number; error?: string | null
+  result?: { file: string; format: string; score: string; replay_request: Record<string, unknown> } | null
+}
+
 export interface Codigo31VoiceJob {
   id: string; status: 'queued' | 'running' | 'done' | 'error' | 'cancelled'; progress: number; text: string
   error: string | null; result?: { file: string; seconds: number; profile: string } | null; elapsed: number
@@ -210,6 +221,16 @@ export const api = {
       post<{ job_id: string }>('/codigo31/voice/convert', { vocal_path, profile_id, steps }),
     job: (id: string) => get<Codigo31VoiceJob>(`/codigo31/voice/jobs/${encodeURIComponent(id)}`),
     cancel: (id: string) => post<{ ok: boolean }>(`/codigo31/voice/jobs/${encodeURIComponent(id)}/cancel`, {}),
+  },
+
+  yue2: {
+    status: () => get<Yue2Status>('/codigo31/yue2/status'),
+    start: () => post<Yue2Status>('/codigo31/yue2/start', {}),
+    stop: () => post<{ stopped: boolean }>('/codigo31/yue2/stop', {}),
+    generate: (body: { style: string; lyrics: string; duration: number; steps: number; output_format: string; abc?: string }) =>
+      post<{ job_id: string }>('/codigo31/yue2/generate', body),
+    job: (id: string) => get<Yue2Job>(`/codigo31/yue2/jobs/${encodeURIComponent(id)}`),
+    cancel: (id: string) => post<{ ok: boolean }>(`/codigo31/yue2/jobs/${encodeURIComponent(id)}/cancel`, {}),
   },
 
   singer: {
