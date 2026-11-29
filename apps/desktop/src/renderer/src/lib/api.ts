@@ -201,6 +201,7 @@ export const api = {
     importLibrary: (paths: string[]) => post<{ added: Codigo31LibraryFile[]; skipped: Array<{ path: string; reason: string }>; total: number; folder: string }>('/codigo31/voice/library/import', { paths }),
     library: () => get<{ items: Codigo31LibraryFile[]; folder: string }>('/codigo31/voice/library'),
     reviewItem: (id: string, body: { category: Codigo31VocalCategory; review_status: Codigo31ReviewStatus; notes: string }) => send<Codigo31LibraryFile>('PATCH', `/codigo31/voice/library/${encodeURIComponent(id)}`, body),
+    exportApproved: () => post<{ folder: string; manifest: string; count: number; training_ready: boolean }>('/codigo31/voice/library/export-approved', {}),
     profiles: () => get<{ profiles: Codigo31VoiceProfile[]; folder: string; mode: string; description: string }>('/codigo31/voice/profiles'),
     importProfile: (path: string, name: string) =>
       post<Codigo31VoiceProfile>('/codigo31/voice/profiles/import', { path, name }),
