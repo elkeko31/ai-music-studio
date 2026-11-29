@@ -28,7 +28,7 @@ jobs:
 
       - name: Configure CPU-only runtime
         working-directory: third_party/yue2.cpp
-        run: cmake -S . -B build -A x64
+        run: cmake -S . -B build -A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
 
       - name: Build yue-server
         working-directory: third_party/yue2.cpp
@@ -42,13 +42,17 @@ jobs:
             Get-ChildItem "third_party/yue2.cpp/build" -Recurse -Filter "yue-server.exe" | Format-Table FullName
             throw "yue-server.exe was not produced"
           }
-          Get-Item $exe | Select-Object FullName, Length
+          $runtime = "dist/yue2-runtime/runtime"
+          New-Item -ItemType Directory -Force $runtime | Out-Null
+          Copy-Item $exe $runtime
+          Get-ChildItem "third_party/yue2.cpp/build/Release" -Filter "*.dll" -File | Copy-Item -Destination $runtime
+          Get-ChildItem $runtime -File | Select-Object Name, Length
+          if (!(Test-Path "$runtime/yue-server.exe")) { throw "Runtime packaging failed" }
 
       - name: Upload CPU runtime (no model weights)
         uses: actions/upload-artifact@v4
         with:
           name: codigo31-yue2-cpu-runtime
-          path: |
-            third_party/yue2.cpp/build/Release/yue-server.exe
+          path: dist/yue2-runtime/
           if-no-files-found: error
           retention-days: 14
