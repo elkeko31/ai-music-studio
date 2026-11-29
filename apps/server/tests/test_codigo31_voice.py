@@ -60,8 +60,10 @@ def test_library_scan_and_import_copy_original_without_modifying_it(tmp_path, mo
     assert scan["files"][0]["usable"] is True
     assert scan["files"][0]["duration_seconds"] == 3.0
 
-    imported = asyncio.run(voice.import_voice_library(voice.ImportLibraryRequest(paths=[str(source)])))
+    imported = asyncio.run(voice.import_voice_library(voice.ImportLibraryRequest(paths=[str(source), str(source)])))
     assert len(imported["added"]) == 1
+    assert len(imported["skipped"]) == 1
+    assert imported["skipped"][0]["reason"] == "Already imported"
     copied = imported["added"][0]["path"]
     assert (library_dir / "index.json").is_file()
     with open(copied, "rb") as handle:
