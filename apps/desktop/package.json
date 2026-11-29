@@ -1,8 +1,8 @@
 {
   "name": "desktop",
   "version": "1.0.3",
-  "description": "AI Music Studio - free, open-source music studio with local AI song and loop generation",
-  "homepage": "https://github.com/pierrecinema/ai-music-studio",
+  "description": "Código31 Music Studio — a Windows-first, open-source music production studio for Regional Mexicano workflows.",
+  "homepage": "https://github.com/elkeko31/ai-music-studio",
   "author": "pierrecinema",
   "private": true,
   "main": "./out/main/index.js",
@@ -46,10 +46,10 @@
     "vite": "^5.0.11"
   },
   "build": {
-    "appId": "com.aimusic.studio",
-    "productName": "AI Music Studio",
+    "appId": "com.codigo31.musicstudio",
+    "productName": "Código31 Music Studio",
     "npmRebuild": false,
-    "copyright": "Copyright © 2026 pierrecinema · GPL-3.0 · github.com/pierrecinema/ai-music-studio",
+    "copyright": "Código31 fork of AI Music Studio · Original upstream copyright retained · GPL-3.0",
     "directories": {
       "output": "../../dist"
     },
@@ -87,7 +87,7 @@
       ],
       "icon": "resources/icon.ico",
       "requestedExecutionLevel": "asInvoker",
-      "artifactName": "AIMusicStudio-Setup-${version}.${ext}"
+      "artifactName": "Codigo31-Music-Studio-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -102,7 +102,7 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "pierrecinema",
+      "owner": "elkeko31",
       "repo": "ai-music-studio"
     }
   }
