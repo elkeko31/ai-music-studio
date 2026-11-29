@@ -97,3 +97,12 @@ Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and
 - The desktop backend passes the dedicated Seed-VC interpreter to the conversion service. Voice Lab no longer needs the built-in Singer environment to be installed first.
 - Existing Seed-VC model files remain in place; installing the updated engine creates a separate environment and does not alter user recordings or profiles.
 - Full installer execution, package compatibility checks, model loading, and a real singing conversion still require validation on Windows.
+
+
+### Voice Lab cancellation and install validation — seventh implementation step (2026-11-28)
+
+- The Seed-VC worker now has a single persistent stdout reader and a message queue. This prevents two threads from competing to read the same pipe.
+- Cancelling a conversion now terminates the worker process, including while the models are loading. The Voice Lab API exposes a cancel endpoint and the desktop UI shows a Cancel button and a distinct cancelled state.
+- The installer verifies the required DiT, RMVPE, CAMPPlus, BigVGAN, and Whisper files after downloading them. It does not report success when a required checkpoint or Whisper weight is missing.
+- Added a branch-specific GitHub Actions workflow for the Voice Lab server tests and Windows desktop typecheck. Its results are being checked; a successful typecheck or unit-test run does not replace a real Windows model-load and singing-conversion test.
+- The conversion path uses the user's imported reference profile directly. The vocal-library dataset preparation remains a separate future training stage; it does not claim to fine-tune a personal model.
