@@ -199,7 +199,8 @@ async def import_voice_library(req: ImportLibraryRequest):
         dest = LIBRARY / f"{safe_name}-{item_id}{source.suffix.lower()}"
         shutil.copy2(source, dest)
         entry = {"id": item_id, "name": source.name, "source_path": str(source),
-                 "path": str(dest), "imported": int(time.time()), "category": "unknown",\n                 "review_status": "pending", "notes": "", **summary}
+                 "path": str(dest), "imported": int(time.time()), "category": "unknown",
+                 "review_status": "pending", "notes": "", **summary}
         existing.append(entry)
         by_source[str(source)] = entry
         added.append(entry)
