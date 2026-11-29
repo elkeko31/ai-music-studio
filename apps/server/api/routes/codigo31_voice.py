@@ -184,6 +184,7 @@ async def import_voice_library(req: ImportLibraryRequest):
         entry = {"id": item_id, "name": source.name, "source_path": str(source),
                  "path": str(dest), "imported": int(time.time()), **summary}
         existing.append(entry)
+        by_source[str(source)] = entry
         added.append(entry)
     _write_library_index(existing)
     return {"added": added, "skipped": skipped, "total": len(existing), "folder": str(LIBRARY)}
