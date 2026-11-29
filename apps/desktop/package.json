@@ -97,7 +97,7 @@
       "installerHeaderIcon": "resources/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "AI Music Studio",
+      "shortcutName": "Código31 Music Studio",
       "include": "resources/installer.nsh"
     },
     "publish": {
