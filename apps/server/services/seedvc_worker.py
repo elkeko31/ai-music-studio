@@ -1,4 +1,4 @@
-"""Voice exchange worker (Seed-VC, GPL-3): runs in the singer's Python environment and keeps the models loaded.
+"""Voice exchange worker (Seed-VC, GPL-3): runs in its dedicated Seed-VC Python environment and keeps the models loaded.
 
 argv: <Seed-VC code dir> <models dir>. Requests on stdin, one JSON per line:
   {"source": vocals.wav, "target": the voice's prompt.wav, "out": result.wav, "steps": 25, "auto_f0": bool}
