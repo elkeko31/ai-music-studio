@@ -60,3 +60,11 @@ Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and
 - Duplicate imports are detected, including repeated selections in one import operation. Unsupported, silent, too-short and low-sample-rate files are not accepted.
 - This is technical intake and organization only. A human listening/voice-identity review is still required before any file is treated as clean solo-vocal training material.
 - Automated tests were added for profile validation, scan/import behavior, source preservation and duplicate handling; execution is still pending in a full checkout/Windows build environment.
+
+### Human review and dataset curation — third implementation step (2026-11-28)
+
+- Each imported vocal file now has a persistent human-assigned category: clean solo lead, processed solo, double, backing vocal, music bleed, or unknown.
+- Added review states: pending, approved, rejected. The API enforces that only files explicitly categorized as clean solo can be marked approved for training review.
+- Added optional notes for vocal qualities and recording issues. The desktop UI opens a selected file in the system audio player for listening before classification.
+- This approval is a curation label only; it does not start model training or certify that a recording is suitable without human listening.
+- Added a backend test for the clean-solo approval rule. Full pytest, TypeScript typecheck, and Windows packaging have not yet been run.
