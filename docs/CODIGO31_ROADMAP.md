@@ -1,0 +1,43 @@
+# Código31 Music Studio — Development Roadmap
+
+This repository is a GPL-3.0 fork of pierrecinema/ai-music-studio. This document describes the Código31-specific direction; it does not imply that planned features are already implemented.
+
+## Product goal
+
+Build a Windows-first music production environment tailored to Código31 and practical Regional Mexicano workflows, while preserving the upstream studio's useful DAW, mixer, VST, stem-splitting, and mastering foundations.
+
+## Design principles
+
+- **Real singer first:** treat the user's own recorded voice as the source identity. Do not substitute a generic synthetic singer or claim that voice cloning exists until it is implemented and tested.
+- **Local-first and privacy-conscious:** keep recordings and voice datasets on the user's computer by default. Clearly disclose any optional external service before sending audio.
+- **CPU-aware:** provide a lightweight profile for modest Windows PCs; make heavyweight AI engines optional and explain GPU/VRAM requirements before downloading models.
+- **Non-destructive editing:** preserve original recordings and stems; edits and renders should create new outputs.
+- **Regional Mexicano-aware:** organize optional presets and workflows around banda sinaloense, cumbia acústica, norteño, grupera, and related arrangements without forcing one sound on every project.
+- **Upstream compliance:** retain required GPL-3.0 notices, mark Código31 changes, and provide corresponding source when distributing binaries.
+
+## Initial priorities
+
+### Phase 1 — Safe Código31 foundation
+1. Establish Código31 product identity, application metadata, icons, and Spanish-first terminology.
+2. Add a Código31 settings/profile area without disrupting the existing DAW.
+3. Add project templates and track-label presets for common Regional Mexicano sessions.
+4. Add a lightweight hardware/setup recommendation screen that distinguishes CPU-only features from GPU-heavy AI features.
+
+### Phase 2 — Vocal workflow
+1. Build a vocal session workflow for lead, doubles, harmonies, ad-libs, and comp takes.
+2. Add non-destructive vocal preparation tools and clearly labeled analysis/correction controls.
+3. Design a private voice-data manager for user-owned recordings, with explicit consent and dataset deletion/export controls.
+4. Evaluate singing voice conversion/voice-model options only after licensing, model terms, hardware requirements, and audio quality are verified.
+
+### Phase 3 — Regional Mexicano production
+1. Add session templates for banda, acoustic cumbia, norteño, and grupera.
+2. Add track groups and starting mix suggestions that remain editable by the user.
+3. Add mastering starting points for streaming delivery, with loudness and true-peak measurements rather than one-click promises.
+
+## Hardware target
+
+Primary test target: Windows 11 on a modest PC with AMD Radeon Vega 3 integrated graphics and limited RAM. The application must remain useful for editing, arranging, and mixing when AI generation/separation engines are unavailable or too heavy. AI model downloads must be optional.
+
+## First implementation rule
+
+Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and relevant tests before considering a feature complete. Never overwrite source audio or silently upload private voice recordings.
