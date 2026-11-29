@@ -294,7 +294,7 @@ export function VoiceLab(): React.ReactElement {
       <section style={{ ...panel, borderColor: 'var(--border-mid)' }}>
         <h2 style={{ margin: 0, fontSize: 14 }}>Importante: cómo funciona</h2>
         <p style={muted}>Esta primera versión usa conversión por referencia (Seed-VC, zero-shot): no entrena todavía un modelo exclusivo con tus 80 canciones. Sirve para probar el parecido con una buena muestra de tu voz. El entrenamiento personalizado y la preparación automática de tu biblioteca vocal serán etapas posteriores.</p>
-        <p style={muted}>Necesita tener instalados “Singer” y “Voice exchange” en Configuración → AI Engines. En tu PC con memoria limitada, la conversión puede tardar varios minutos y conviene probar primero con stems cortos.</p>
+        <p style={muted}>Necesita tener instalado “Voice exchange” en Configuración → AI Engines. El motor usa un entorno Python independiente y, en tu PC con memoria limitada, la conversión puede tardar varios minutos; conviene probar primero con stems cortos.</p>
       </section>
       {notice && <p style={{ color: 'var(--green)', fontSize: 12 }}>{notice}</p>}
       {error && <p style={{ color: 'var(--red)', fontSize: 12 }}>{error}</p>}
