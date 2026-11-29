@@ -329,11 +329,21 @@ async def delete_profile(profile_id: str):
 
 @router.post("/convert")
 async def convert_vocal(req: ConvertRequest):
-    source = Path(req.vocal_path).expanduser()
+    source = Path(req.vocal_path).expanduser().resolve()
     if not source.is_file():
         raise HTTPException(400, "Vocal stem file not found.")
-    if source.suffix.lower() not in {".wav", ".flac", ".aif", ".aiff"}:
+    if source.suffix.lower() not in AUDIO_EXTENSIONS:
         raise HTTPException(400, "Use a WAV, FLAC or AIFF vocal stem.")
+    if source.stat().st_size > 500 * 1024 * 1024:
+        raise HTTPException(400, "The vocal stem is too large (maximum 500 MB).")
+    try:
+        audio_info = sf.info(str(source))
+    except Exception as exc:
+        raise HTTPException(400, f"Could not read the vocal stem: {exc}")
+    if not 1.0 <= audio_info.duration <= 600:
+        raise HTTPException(400, "The vocal stem must be between 1 second and 10 minutes.")
+    if not 16000 <= audio_info.samplerate <= 192000 or not 1 <= audio_info.channels <= 2:
+        raise HTTPException(400, "Use mono or stereo audio between 16 and 192 kHz.")
     profile = _profile_dir(req.profile_id)
     meta = _read_profile(profile)
     problem = revoice.Converter.available()
