@@ -113,6 +113,7 @@ class Converter:
 
     def __init__(self):
         self.proc: subprocess.Popen | None = None
+        self.messages: queue.Queue[str | None] | None = None
         self.lock = threading.Lock()
 
     @staticmethod
@@ -134,6 +135,7 @@ class Converter:
                                       os.path.join(d, "repo"), os.path.join(d, "models")], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=None, text=True, encoding="utf-8", env=env, cwd=str(SERVER))
         messages: queue.Queue[str | None] = queue.Queue()
+        self.messages = messages
 
         def read_stdout():
             try:
@@ -176,17 +178,10 @@ class Converter:
             report("Changing the voice")
             self.proc.stdin.write(json.dumps({"source": source, "target": target, "out": out, "steps": steps, "auto_f0": auto_f0}) + "\n")
             self.proc.stdin.flush()
-            messages: queue.Queue[str | None] = queue.Queue()
-
-            def read_stdout():
-                try:
-                    for line in self.proc.stdout:
-                        messages.put(line)
-                finally:
-                    messages.put(None)
-
-            reader = threading.Thread(target=read_stdout, name="seedvc-stdout", daemon=True)
-            reader.start()
+            messages = self.messages
+            if messages is None:
+                self.stop()
+                raise RuntimeError("The voice exchange output stream is unavailable.")
             while True:
                 if cancelled():
                     self.stop()
@@ -210,6 +205,7 @@ class Converter:
         if self.proc and self.proc.poll() is None:
             self.proc.kill()
         self.proc = None
+        self.messages = None
 
 
 def _json(line: str) -> dict:
