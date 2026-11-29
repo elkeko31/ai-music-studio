@@ -16,6 +16,7 @@ export function VoiceLab(): React.ReactElement {
   const [scanFolder, setScanFolder] = useState('')
   const [libraryBusy, setLibraryBusy] = useState(false)
   const [reviewingId, setReviewingId] = useState('')
+  const [exportBusy, setExportBusy] = useState(false)
   const [name, setName] = useState('Código31')
   const [selected, setSelected] = useState('')
   const [referenceBusy, setReferenceBusy] = useState(false)
@@ -90,6 +91,17 @@ export function VoiceLab(): React.ReactElement {
       setNotice(`Clasificación guardada: ${file.name}`)
     } catch (e) { setError((e as Error).message) }
     finally { setReviewingId('') }
+  }
+
+
+  const exportApproved = async (): Promise<void> => {
+    setExportBusy(true); setError(''); setNotice('')
+    try {
+      const result = await api.voiceLab.exportApproved()
+      setNotice(`Preparé una copia de ${result.count} tomas aprobadas. El manifiesto quedó guardado. Esto organiza el dataset; todavía no entrena un modelo.`)
+      await window.api.shell.openPath(result.folder)
+    } catch (e) { setError((e as Error).message) }
+    finally { setExportBusy(false) }
   }
 
   const addProfile = async (): Promise<void> => {
@@ -173,6 +185,14 @@ export function VoiceLab(): React.ReactElement {
         <div style={{ ...muted, borderTop: '1px solid var(--border)', paddingTop: 9 }}>
           Biblioteca guardada en este equipo: <strong>{library.length} archivos</strong>. Escucha cada toma y clasifícala. Solo las tomas que tú confirmes como voz principal limpia podrán marcarse como aprobadas para entrenamiento.
         </div>
+        {library.length > 0 && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <button onClick={() => void exportApproved()} disabled={exportBusy || !library.some((f) => f.category === 'clean_solo' && f.review_status === 'approved')} style={{ padding: '9px 13px', border: 0, borderRadius: 7, background: 'var(--accent)', color: 'white', fontWeight: 700, cursor: 'pointer', opacity: exportBusy || !library.some((f) => f.category === 'clean_solo' && f.review_status === 'approved') ? 0.5 : 1 }}>
+              {exportBusy ? 'Preparando copia…' : `Preparar dataset aprobado (${library.filter((f) => f.category === 'clean_solo' && f.review_status === 'approved').length})`}
+            </button>
+            <span style={muted}>Crea una instantánea independiente con copias y un manifiesto SHA-256; no inicia entrenamiento.</span>
+          </div>
+        )}
         {library.length > 0 && (
           <div style={{ display: 'grid', gap: 10 }}>
             {library.map((file) => (
