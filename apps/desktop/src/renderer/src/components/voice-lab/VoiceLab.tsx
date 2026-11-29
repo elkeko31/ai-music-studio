@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { api, type Codigo31VoiceProfile, type Codigo31VoiceJob, type Codigo31LibraryFile } from '../../lib/api'
+import { api, type Codigo31VoiceProfile, type Codigo31VoiceJob, type Codigo31LibraryFile, type Codigo31VocalCategory, type Codigo31ReviewStatus } from '../../lib/api'
 import { tr } from '../../i18n/tr'
 
 const panel: React.CSSProperties = {
@@ -15,6 +15,7 @@ export function VoiceLab(): React.ReactElement {
   const [checkedFiles, setCheckedFiles] = useState<string[]>([])
   const [scanFolder, setScanFolder] = useState('')
   const [libraryBusy, setLibraryBusy] = useState(false)
+  const [reviewingId, setReviewingId] = useState('')
   const [name, setName] = useState('Código31')
   const [selected, setSelected] = useState('')
   const [referenceBusy, setReferenceBusy] = useState(false)
@@ -69,6 +70,26 @@ export function VoiceLab(): React.ReactElement {
       setScanFiles([]); setCheckedFiles([])
     } catch (e) { setError((e as Error).message) }
     finally { setLibraryBusy(false) }
+  }
+
+
+  const updateLibraryItem = (id: string, patch: Partial<Codigo31LibraryFile>): void => {
+    setLibrary((items) => items.map((item) => item.id === id ? { ...item, ...patch } : item))
+  }
+
+  const saveReview = async (file: Codigo31LibraryFile): Promise<void> => {
+    if (!file.id) return
+    setReviewingId(file.id); setError('')
+    try {
+      const saved = await api.voiceLab.reviewItem(file.id, {
+        category: file.category ?? 'unknown',
+        review_status: file.review_status ?? 'pending',
+        notes: file.notes ?? ''
+      })
+      updateLibraryItem(file.id, saved)
+      setNotice(`Clasificación guardada: ${file.name}`)
+    } catch (e) { setError((e as Error).message) }
+    finally { setReviewingId('') }
   }
 
   const addProfile = async (): Promise<void> => {
@@ -150,8 +171,49 @@ export function VoiceLab(): React.ReactElement {
           </button>
         </>}
         <div style={{ ...muted, borderTop: '1px solid var(--border)', paddingTop: 9 }}>
-          Biblioteca guardada en este equipo: <strong>{library.length} archivos</strong>. Los indicadores técnicos no determinan por sí solos si una toma sirve para entrenar; después revisaremos que sea tu voz sola, sin música ni coros.
+          Biblioteca guardada en este equipo: <strong>{library.length} archivos</strong>. Escucha cada toma y clasifícala. Solo las tomas que tú confirmes como voz principal limpia podrán marcarse como aprobadas para entrenamiento.
         </div>
+        {library.length > 0 && (
+          <div style={{ display: 'grid', gap: 10 }}>
+            {library.map((file) => (
+              <div key={file.id ?? file.path} style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 11, display: 'grid', gap: 9 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <strong style={{ display: 'block', fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</strong>
+                    <span style={muted}>{file.duration_seconds.toFixed(1)} s · {file.sample_rate} Hz · {file.channels} canal(es) · clipping {file.clipped_percent}%</span>
+                  </div>
+                  <button onClick={() => void window.api.shell.openPath(file.path)} style={{ border: '1px solid var(--border)', borderRadius: 6, background: 'var(--bg-primary)', color: 'var(--text-primary)', padding: '7px 10px', cursor: 'pointer' }}>▶ Escuchar</button>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 8 }}>
+                  <label style={{ display: 'grid', gap: 4, fontSize: 11, color: 'var(--text-secondary)' }}>Tipo de grabación
+                    <select value={file.category ?? 'unknown'} onChange={(e) => {
+                      const category = e.target.value as Codigo31VocalCategory
+                      updateLibraryItem(file.id ?? '', { category, review_status: category === 'clean_solo' ? (file.review_status ?? 'pending') : 'pending' })
+                    }} style={{ background: 'var(--bg-primary)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 6, padding: 8 }}>
+                      <option value="unknown">Sin clasificar</option>
+                      <option value="clean_solo">Voz principal limpia</option>
+                      <option value="processed_solo">Voz principal con efectos</option>
+                      <option value="double">Doble voz</option>
+                      <option value="backing_vocal">Coro / armonía</option>
+                      <option value="music_bleed">Voz con instrumentos</option>
+                    </select>
+                  </label>
+                  <label style={{ display: 'grid', gap: 4, fontSize: 11, color: 'var(--text-secondary)' }}>Revisión para dataset
+                    <select value={file.review_status ?? 'pending'} disabled={(file.category ?? 'unknown') !== 'clean_solo'} onChange={(e) => updateLibraryItem(file.id ?? '', { review_status: e.target.value as Codigo31ReviewStatus })} style={{ background: 'var(--bg-primary)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 6, padding: 8 }}>
+                      <option value="pending">Pendiente de escuchar</option>
+                      <option value="approved">Aprobada para evaluar</option>
+                      <option value="rejected">Descartada</option>
+                    </select>
+                  </label>
+                </div>
+                <textarea value={file.notes ?? ''} onChange={(e) => updateLibraryItem(file.id ?? '', { notes: e.target.value })} maxLength={500} rows={2} placeholder="Notas: voz clara, raspado natural, grito, respiraciones, ruido, etc." style={{ width: '100%', boxSizing: 'border-box', resize: 'vertical', background: 'var(--bg-primary)', color: 'var(--text-primary)', border: '1px solid var(--border)', borderRadius: 6, padding: 8, font: 'inherit', fontSize: 12 }} />
+                <button onClick={() => void saveReview(file)} disabled={!file.id || reviewingId === file.id} style={{ justifySelf: 'start', padding: '7px 12px', border: 0, borderRadius: 6, background: 'var(--accent)', color: 'white', cursor: 'pointer', fontWeight: 700 }}>
+                  {reviewingId === file.id ? 'Guardando…' : 'Guardar clasificación'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
 
       <section style={panel}>
