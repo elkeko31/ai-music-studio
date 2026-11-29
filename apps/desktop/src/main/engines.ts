@@ -609,6 +609,22 @@ async function installVoiceChange(py: PythonCmd | null, torchVariant: string, lo
   if (await run(seedvcPython(), ['-c', script, m], log, { HF_HOME: join(d, 'hf'), HF_HUB_ENABLE_HF_TRANSFER: '0' }) !== 0) {
     return { ok: false, error: 'Downloading the Seed-VC models failed (see log). Press Install again: finished parts are kept.' }
   }
+  const required = [
+    join(m, 'dit', 'DiT_seed_v2_uvit_whisper_base_f0_44k_bigvgan_pruned_ft_ema_v2.pth'),
+    join(m, 'dit', 'config_dit_mel_seed_uvit_whisper_base_f0_44k.yml'),
+    join(m, 'rmvpe', 'rmvpe.pt'),
+    join(m, 'campplus', 'campplus_cn_common.bin'),
+    join(m, 'bigvgan', 'config.json'),
+    join(m, 'bigvgan', 'bigvgan_generator.pt'),
+    join(m, 'whisper-small', 'config.json'),
+    join(m, 'whisper-small', 'preprocessor_config.json'),
+  ]
+  const missing = required.filter((file) => !existsSync(file))
+  const whisperWeights = ['model.safetensors', 'pytorch_model.bin'].some((name) => existsSync(join(m, 'whisper-small', name)))
+  if (missing.length || !whisperWeights) {
+    log(`Missing model files: ${[...missing, ...(!whisperWeights ? ['whisper-small/model.safetensors or pytorch_model.bin'] : [])].join(', ')}`)
+    return { ok: false, error: 'Seed-VC downloaded, but one or more required model files are missing. Press Install again; completed downloads are kept.' }
+  }
   return { ok: true }
 }
 async function installAce15(py: PythonCmd | null, torchVariant: string, log: (l: string) => void): Promise<{ ok: boolean; error?: string }> {
