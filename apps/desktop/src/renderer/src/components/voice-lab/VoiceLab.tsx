@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { api, type Codigo31VoiceProfile, type Codigo31VoiceJob } from '../../lib/api'
+import { api, type Codigo31VoiceProfile, type Codigo31VoiceJob, type Codigo31LibraryFile } from '../../lib/api'
 import { tr } from '../../i18n/tr'
 
 const panel: React.CSSProperties = {
@@ -10,6 +10,11 @@ const muted: React.CSSProperties = { color: 'var(--text-secondary)', fontSize: 1
 
 export function VoiceLab(): React.ReactElement {
   const [profiles, setProfiles] = useState<Codigo31VoiceProfile[]>([])
+  const [library, setLibrary] = useState<Codigo31LibraryFile[]>([])
+  const [scanFiles, setScanFiles] = useState<Codigo31LibraryFile[]>([])
+  const [checkedFiles, setCheckedFiles] = useState<string[]>([])
+  const [scanFolder, setScanFolder] = useState('')
+  const [libraryBusy, setLibraryBusy] = useState(false)
   const [name, setName] = useState('Código31')
   const [selected, setSelected] = useState('')
   const [referenceBusy, setReferenceBusy] = useState(false)
@@ -24,7 +29,10 @@ export function VoiceLab(): React.ReactElement {
     if (!selected && r.profiles.length) setSelected(r.profiles[0].id)
   }
 
-  useEffect(() => { void refresh().catch((e: Error) => setError(e.message)) }, [])
+  useEffect(() => {
+    void refresh().catch((e: Error) => setError(e.message))
+    api.voiceLab.library().then((r) => setLibrary(r.items)).catch((e: Error) => setError(e.message))
+  }, [])
   useEffect(() => {
     if (!job || (job.status !== 'queued' && job.status !== 'running')) return
     const timer = window.setInterval(() => {
@@ -32,6 +40,36 @@ export function VoiceLab(): React.ReactElement {
     }, 1500)
     return () => window.clearInterval(timer)
   }, [job?.id, job?.status])
+
+
+  const scanLibrary = async (): Promise<void> => {
+    setError(''); setNotice('')
+    const folder = await window.api.dialog.pickFolder('Selecciona la carpeta con tus grabaciones y stems vocales')
+    if (!folder) return
+    setLibraryBusy(true)
+    try {
+      const result = await api.voiceLab.scanLibrary(folder)
+      setScanFolder(result.folder)
+      setScanFiles(result.files)
+      setCheckedFiles(result.files.filter((f) => f.usable).map((f) => f.path))
+      if (!result.files.length) setNotice('No encontré archivos WAV, FLAC o AIFF en esa carpeta.')
+      else setNotice(`Encontré ${result.files.length} archivos de audio para revisar.${result.truncated ? ' Mostrando los primeros 300.' : ''}`)
+    } catch (e) { setError((e as Error).message) }
+    finally { setLibraryBusy(false) }
+  }
+
+  const importSelected = async (): Promise<void> => {
+    if (!checkedFiles.length) { setError('Selecciona al menos un archivo válido.'); return }
+    setLibraryBusy(true); setError('')
+    try {
+      const result = await api.voiceLab.importLibrary(checkedFiles)
+      const current = await api.voiceLab.library()
+      setLibrary(current.items)
+      setNotice(`Importé ${result.added.length} grabaciones. ${result.skipped.length ? `${result.skipped.length} omitidas (duplicadas o no válidas).` : ''}`)
+      setScanFiles([]); setCheckedFiles([])
+    } catch (e) { setError((e as Error).message) }
+    finally { setLibraryBusy(false) }
+  }
 
   const addProfile = async (): Promise<void> => {
     setError(''); setNotice('')
@@ -79,6 +117,42 @@ export function VoiceLab(): React.ReactElement {
         <h1 style={{ margin: '6px 0', fontSize: 25 }}>Tu voz. Tu interpretación.</h1>
         <p style={muted}>Convierte una pista vocal cantada usando una grabación tuya como referencia. El audio original se conserva; el resultado se guarda como un WAV nuevo.</p>
       </header>
+
+
+      <section style={panel}>
+        <h2 style={{ margin: 0, fontSize: 16 }}>Biblioteca vocal · preparar tus grabaciones</h2>
+        <p style={muted}>Busca en una carpeta tus tomas originales y stems vocales. El análisis lee los archivos por bloques para cuidar la memoria; al importar, hace una copia y nunca mueve ni modifica los originales. Esta biblioteca es la preparación del dataset, todavía no entrena el modelo.</p>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button onClick={() => void scanLibrary()} disabled={libraryBusy} style={{ padding: '9px 14px', border: 0, borderRadius: 7, background: 'var(--accent)', color: 'white', fontWeight: 700, cursor: 'pointer' }}>
+            {libraryBusy ? 'Analizando…' : 'Elegir carpeta y analizar'}
+          </button>
+          {scanFolder && <span style={muted}>{scanFolder}</span>}
+        </div>
+        {scanFiles.length > 0 && <>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <strong style={{ fontSize: 13 }}>{scanFiles.length} archivos encontrados · {checkedFiles.length} seleccionados</strong>
+            <button onClick={() => setCheckedFiles(scanFiles.filter((f) => f.usable).map((f) => f.path))} style={{ background: 'transparent', border: 0, color: 'var(--accent-light)', cursor: 'pointer' }}>Seleccionar válidos</button>
+          </div>
+          <div style={{ maxHeight: 260, overflow: 'auto', border: '1px solid var(--border)', borderRadius: 8 }}>
+            {scanFiles.map((file) => (
+              <label key={file.path} style={{ display: 'grid', gridTemplateColumns: '22px minmax(0,1fr) auto', gap: 8, alignItems: 'center', padding: '8px 10px', borderBottom: '1px solid var(--border)', opacity: file.usable ? 1 : 0.55 }}>
+                <input type="checkbox" disabled={!file.usable} checked={checkedFiles.includes(file.path)} onChange={(e) => setCheckedFiles((old) => e.target.checked ? [...old, file.path] : old.filter((p) => p !== file.path))} />
+                <span style={{ minWidth: 0 }}>
+                  <strong style={{ display: 'block', fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{file.name}</strong>
+                  <span style={muted}>{file.duration_seconds.toFixed(1)} s · {file.sample_rate} Hz · {file.channels} ch · pico {file.peak.toFixed(2)} · clipping {file.clipped_percent}%</span>
+                </span>
+                <span style={{ fontSize: 10, color: file.usable ? 'var(--green)' : 'var(--orange)' }}>{file.usable ? 'Válido' : 'Revisar'}</span>
+              </label>
+            ))}
+          </div>
+          <button onClick={() => void importSelected()} disabled={libraryBusy || !checkedFiles.length} style={{ alignSelf: 'flex-start', padding: '9px 14px', border: 0, borderRadius: 7, background: 'var(--accent)', color: 'white', fontWeight: 700, cursor: 'pointer' }}>
+            {libraryBusy ? 'Copiando…' : `Importar ${checkedFiles.length} grabaciones`}
+          </button>
+        </>}
+        <div style={{ ...muted, borderTop: '1px solid var(--border)', paddingTop: 9 }}>
+          Biblioteca guardada en este equipo: <strong>{library.length} archivos</strong>. Los indicadores técnicos no determinan por sí solos si una toma sirve para entrenar; después revisaremos que sea tu voz sola, sin música ni coros.
+        </div>
+      </section>
 
       <section style={panel}>
         <h2 style={{ margin: 0, fontSize: 16 }}>1. Crear perfil de voz</h2>
