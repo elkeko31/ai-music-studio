@@ -114,7 +114,8 @@ app.include_router(system.router, prefix="/system", tags=["system"])
 app.include_router(train.router, prefix="/train", tags=["train"])
 app.include_router(library.router, prefix="/library", tags=["library"])
 app.include_router(samples.router, prefix="/samples", tags=["samples"])
-app.include_router(codigo31_voice.router, prefix="/codigo31/voice", tags=["Código31 Voice Lab"])\napp.include_router(codigo31_yue2.router, prefix="/codigo31/yue2", tags=["Código31 YuE2"])
+app.include_router(codigo31_voice.router, prefix="/codigo31/voice", tags=["Código31 Voice Lab"])
+app.include_router(codigo31_yue2.router, prefix="/codigo31/yue2", tags=["Código31 YuE2"])
 
 
 @app.get("/health")
