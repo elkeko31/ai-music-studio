@@ -2,7 +2,8 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, codigo31-dev]
+  workflow_dispatch:
   pull_request:
     branches: [main]
 
@@ -98,6 +99,14 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: codigo31-windows-installer
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
 
   plugin-host:
     name: Plugin Host (end-to-end test)
