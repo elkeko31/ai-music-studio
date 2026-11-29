@@ -68,3 +68,10 @@ Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and
 - Added optional notes for vocal qualities and recording issues. The desktop UI opens a selected file in the system audio player for listening before classification.
 - This approval is a curation label only; it does not start model training or certify that a recording is suitable without human listening.
 - Added a backend test for the clean-solo approval rule. Full pytest, TypeScript typecheck, and Windows packaging have not yet been run.
+
+### Curated vocal dataset snapshots — fourth implementation step (2026-11-28)
+
+- Added an export action that includes only recordings labeled clean_solo and explicitly marked approved.
+- Each export is an immutable timestamped snapshot containing copied audio and a JSON manifest with recording metadata and SHA-256 checksums.
+- Snapshot export is separate from model training. The manifest explicitly records training_ready: false; no training job is launched.
+- Added a test for exclusion of non-clean recordings and manifest generation. Tests and desktop build still require execution in a full checkout.
