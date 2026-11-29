@@ -1,6 +1,6 @@
 # Código31 YuE2 integration plan
 
-Status: catalog entry only. YuE2 is **not installed, callable, or included in the Windows installer yet**.
+Status: Windows CPU runtime build is verified in CI; an opt-in backend supervisor and API are now on `codigo31-dev`. YuE2 is **not yet installed on the user's PC, model weights are not supplied, and the Create UI is not connected**.
 
 ## Why this engine
 
@@ -9,7 +9,7 @@ YuE2 composes a melody-and-chord score from style and lyrics, then renders a ful
 ## Intended Código31 architecture
 
 - Keep YuE2 as a separate optional engine; do not replace ACE-Step, MusicGen, or Seed-VC.
-- Build a pinned Windows x64 `yue-server.exe` with CPU, Vulkan, and (where available) CUDA backends. Ship only the runtime binaries and notices, never model weights.
+- Build a pinned Windows x64 CPU `yue-server.exe`. Bundle its required GGML DLLs and the Visual C++ runtime statically where possible. Ship runtime binaries only, never model weights.
 - Supervise the server as a child process from the Python service. Bind it to `127.0.0.1` only; never expose its unauthenticated local API to the LAN.
 - Use the engine's `/health`, `/props`, `/synth`, `/job`, and `/logs` endpoints. Poll job state, support cancellation, and import completed WAV/MP3 output into the existing library without overwriting source files.
 - Keep model files in the existing user-selected models folder. Download only after explicit user action; verify pinned file sizes and SHA-256 before marking a model complete.
