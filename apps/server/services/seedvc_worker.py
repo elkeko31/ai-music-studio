@@ -24,6 +24,19 @@ def say(**kw) -> None:
     print(json.dumps(kw), flush=True)
 
 
+MIN_CPU_AVAILABLE_GB = 6.0
+
+
+def _cpu_memory_error(cuda_available: bool, available_bytes: int) -> str | None:
+    """Avoid starting CPU inference when it is likely to exhaust system memory."""
+    available_gb = available_bytes / (1024 ** 3)
+    if not cuda_available and available_gb < MIN_CPU_AVAILABLE_GB:
+        return (f"Seed-VC CPU mode needs at least {MIN_CPU_AVAILABLE_GB:.1f} GB of free RAM; "
+                f"only {available_gb:.1f} GB is currently available. Close other programs or restart Windows, "
+                "then try again. Your original audio has not been changed.")
+    return None
+
+
 def main() -> None:
     repo, models = sys.argv[1], sys.argv[2]
     try:
@@ -36,8 +49,12 @@ def main() -> None:
         sys.modules.update({"dac": dac, "dac.nn": nn, "dac.nn.quantize": q})
         import torch
         import yaml
+        import psutil
         from transformers import WhisperModel
         cuda = torch.cuda.is_available()
+        memory_problem = _cpu_memory_error(cuda, psutil.virtual_memory().available)
+        if memory_problem:
+            raise RuntimeError(memory_problem)
         if not cuda:                                      # the script loads whisper in float16, which the CPU cannot run
             orig = WhisperModel.from_pretrained.__func__
 
