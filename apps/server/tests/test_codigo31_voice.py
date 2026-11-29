@@ -103,3 +103,30 @@ def test_library_review_requires_clean_solo_for_training_approval(tmp_path, monk
     assert saved["review_status"] == "approved"
     assert saved["category"] == "clean_solo"
     assert saved["notes"] == "Dry lead vocal"
+
+def test_export_dataset_contains_only_approved_clean_solo_recordings(tmp_path, monkeypatch):
+    library_dir = tmp_path / "library"
+    library_dir.mkdir()
+    clean = library_dir / "clean.wav"
+    rejected = library_dir / "rejected.wav"
+    sf.write(clean, np.ones(44100, dtype=np.float32) * 0.1, 44100)
+    sf.write(rejected, np.ones(44100, dtype=np.float32) * 0.1, 44100)
+    monkeypatch.setattr(voice, "LIBRARY", library_dir)
+    monkeypatch.setattr(voice, "LIBRARY_INDEX", library_dir / "index.json")
+    monkeypatch.setattr(voice, "DATASETS", tmp_path / "datasets")
+    voice._write_library_index([
+        {"id": "a" * 12, "name": "clean.wav", "path": str(clean), "category": "clean_solo",
+         "review_status": "approved", "duration_seconds": 1.0, "sample_rate": 44100,
+         "channels": 1, "notes": "", "reviewed": 1},
+        {"id": "b" * 12, "name": "rejected.wav", "path": str(rejected), "category": "double",
+         "review_status": "approved", "duration_seconds": 1.0, "sample_rate": 44100,
+         "channels": 1, "notes": "", "reviewed": 1},
+    ])
+
+    result = asyncio.run(voice.export_approved_voice_dataset())
+    manifest = __import__("json").loads((tmp_path / "datasets" / Path(result["folder"]).name / "manifest.json").read_text())
+    assert result["count"] == 1
+    assert result["training_ready"] is False
+    assert manifest["items"][0]["name"] == "clean.wav"
+    assert manifest["items"][0]["sha256"]
+    assert (Path(result["folder"]) / manifest["items"][0]["file"]).is_file()
