@@ -32,6 +32,7 @@ LIBRARY_INDEX = LIBRARY / "index.json"
 DATASETS = HOME / "voice-datasets"
 AUDIO_EXTENSIONS = {".wav", ".flac", ".aif", ".aiff"}
 _jobs: dict[str, dict] = {}
+_job_cancel: dict[str, threading.Event] = {}
 _jobs_lock = threading.Lock()
 
 
@@ -363,8 +364,10 @@ async def convert_vocal(req: ConvertRequest):
     out = OUTPUTS / f"Codigo31-{job_id}.wav"
     job = {"id": job_id, "status": "queued", "progress": 0, "text": "Waiting for voice engine",
            "error": None, "result": None, "created": time.time()}
+    cancel_event = threading.Event()
     with _jobs_lock:
         _jobs[job_id] = job
+        _job_cancel[job_id] = cancel_event
 
     def work():
         try:
@@ -372,15 +375,38 @@ async def convert_vocal(req: ConvertRequest):
             def report(message: str):
                 _update_job(job_id, progress=25, text=message)
             made = revoice.converter.convert(str(source), str(profile / "prompt.wav"), str(out),
-                                             req.steps, False, report, lambda: False)
+                                             req.steps, False, report, cancel_event.is_set)
+            if cancel_event.is_set():
+                _update_job(job_id, status="cancelled", text="Conversion cancelled")
+                return
             info = sf.info(made)
             _update_job(job_id, status="done", progress=100, text="Voice conversion complete",
                         result={"file": made, "seconds": round(info.duration, 2),
                                 "profile": meta["name"]})
         except Exception as exc:
-            _update_job(job_id, status="error", error=f"{type(exc).__name__}: {exc}", text="Voice conversion failed")
+            if cancel_event.is_set() or str(exc) == "Cancelled":
+                _update_job(job_id, status="cancelled", error=None, text="Conversion cancelled")
+            else:
+                _update_job(job_id, status="error", error=f"{type(exc).__name__}: {exc}", text="Voice conversion failed")
+        finally:
+            with _jobs_lock:
+                _job_cancel.pop(job_id, None)
     threading.Thread(target=work, daemon=True, name=f"c31-voice-{job_id}").start()
     return {"job_id": job_id}
+
+
+@router.post("/jobs/{job_id}/cancel")
+async def cancel_job(job_id: str):
+    with _jobs_lock:
+        job = _jobs.get(job_id)
+        cancel_event = _job_cancel.get(job_id)
+        if job is None:
+            raise HTTPException(404, "Voice conversion job not found.")
+        if job["status"] not in ("queued", "running") or cancel_event is None:
+            return {"ok": False}
+        cancel_event.set()
+        job["text"] = "Cancelling conversion"
+    return {"ok": True}
 
 
 @router.get("/jobs/{job_id}")
