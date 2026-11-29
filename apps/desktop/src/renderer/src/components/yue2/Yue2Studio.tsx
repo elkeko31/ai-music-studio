@@ -85,7 +85,7 @@ export function Yue2Studio(): React.ReactElement {
       <header>
         <div style={{ color: 'var(--accent-light)', fontSize: 11, fontWeight: 800, letterSpacing: '0.14em' }}>CÓDIGO31 · MOTOR DE GENERACIÓN</div>
         <h1 style={{ margin: '6px 0', fontSize: 25 }}>YuE2 Studio</h1>
-        <p style={muted}>Genera canciones completas con voz, acompañamiento y una partitura ABC que puedes revisar y editar. Es un motor separado de Seed-VC y ACE-Step.</p>
+        <p style={muted}>Genera canciones completas con voz, acompañamiento y una partitura ABC que puedes revisar y editar. Es un motor separado de Seed-VC y ACE-Step. La voz que genera YuE2 no es todavía tu voz personal; la conversión posterior con Seed-VC se conectará en una etapa siguiente.</p>
       </header>
 
       <section style={panel}>
