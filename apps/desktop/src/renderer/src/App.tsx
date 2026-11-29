@@ -17,6 +17,7 @@ import { Timeline } from './components/timeline/Timeline'
 import { AiInstruments } from './components/instruments/AiInstruments'
 import { Mixer } from './components/mixer/Mixer'
 import { VocalEditor } from './components/vocal-editor/VocalEditor'
+import { VoiceLab } from './components/voice-lab/VoiceLab'
 import { AIChat } from './components/ai-chat/AIChat'
 import { ComingSoon } from './components/common/ComingSoon'
 import { StemSplitter } from './components/stem-splitter/StemSplitter'
@@ -183,6 +184,7 @@ export default function App(): React.ReactElement {
       case 'piano-roll':    return <PianoRoll />
       case 'mixer':         return <Mixer />
       case 'vocal-editor':  return <VocalEditor />
+      case 'voice-lab':     return <VoiceLab />
       case 'instruments':   return <AiInstruments />
       case 'ai-chat':       return <AIChat />
       case 'stem-splitter': return <StemSplitter />
@@ -201,7 +203,7 @@ export default function App(): React.ReactElement {
 
   // These views need room: they use the whole main area instead of the strip under the timeline
   const panelHeight = useUIStore((st) => st.panelHeight)
-  const FULL_VIEWS = ['create', 'library', 'mixer', 'settings', 'mastering', 'karaoke', 'stem-splitter', 'audio-to-midi', 'video-composer', 'ai-chat', 'vocal-editor', 'instruments', 'cloud']
+  const FULL_VIEWS = ['create', 'library', 'mixer', 'settings', 'mastering', 'karaoke', 'stem-splitter', 'audio-to-midi', 'video-composer', 'ai-chat', 'vocal-editor', 'voice-lab', 'instruments', 'cloud']
   const panel = renderPanel()
   const fullView = FULL_VIEWS.includes(activeView)
 
