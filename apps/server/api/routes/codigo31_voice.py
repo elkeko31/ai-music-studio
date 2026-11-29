@@ -80,6 +80,8 @@ async def list_profiles():
 
 @router.post("/profiles/import")
 async def import_profile(req: ImportProfile):
+    if not req.name.strip():
+        raise HTTPException(400, "Voice profile name cannot be blank.")
     source = Path(req.path).expanduser()
     if not source.is_file():
         raise HTTPException(400, "Audio file not found.")
@@ -146,7 +148,7 @@ async def convert_vocal(req: ConvertRequest):
         try:
             job.update(status="running", progress=5, text="Loading personal voice reference")
             def report(message: str):
-                job.update(progress=min(95, job["progress"] + 1), text=message)
+                job.update(progress=25, text=message)
             made = revoice.converter.convert(str(source), str(profile / "prompt.wav"), str(out),
                                              req.steps, False, report, lambda: False)
             info = sf.info(made)
