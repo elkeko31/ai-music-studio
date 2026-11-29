@@ -51,10 +51,17 @@ ENGINES: list[EngineInfo] = [
                "Sound effects, loops and short music up to 47 s. Needs a free Hugging Face account to accept the licence.",
                "Stability AI Community licence", False, 47, 12, 8, "very slow on a CPU", True,
                "stabilityai/stable-audio-open-1.0", "Not built in yet."),
-    EngineInfo("yue", "YuE (lyrics to full song)", "planned",
-               "Full songs with vocals from lyrics, multi-minute. Very heavy.",
-               "Apache-2.0", True, 300, 32, 24, "not practical on a CPU", True,
-               "m-a-p/YuE-s1-7B-anneal-en-cot", "Not built in yet."),
+    EngineInfo("yue2", "YuE2 (full songs with vocals + editable score)", "planned",
+               "Generates complete stereo songs from style and lyrics, first creating an editable melody-and-chord score. "
+               "Native yue2.cpp runtime supports CPU, NVIDIA CUDA and Vulkan; AMD/Intel Vulkan is experimental.",
+               "MIT (yue2.cpp runtime); YuE2-3B and VAE weights: CC-BY-NC 4.0 with individual-creator permission. "
+               "Companies need a separate commercial licence; SheetSage2 cover transcription has separate terms.",
+               True, 360, 12, 6,
+               "CPU fallback is supported but many times slower; no performance benchmark on this PC.",
+               True, "",
+               "Planned integration. Q8 backbone + VAE are about 4.4 GB before KV cache. Vega 3 Vulkan is experimental "
+               "and integrated Radeon output may have poor vocal intelligibility; CPU fallback is the safer first test. "
+               "Requires at least 6 GB free RAM at launch; do not install/start automatically."),
     EngineInfo("diffrhythm", "DiffRhythm 1.2 (full songs, experimental)", "built-in",
                "Full songs with vocals from your lyrics: 95 s, or any length from 96 s up to 4 min 45 s in ONE go, "
                "style from a text description. Needs lyrics. Written from the project's code and not yet tested "
