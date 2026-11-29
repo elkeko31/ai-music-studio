@@ -49,7 +49,7 @@ Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and
 - Added a dedicated Voice Lab screen and API wiring.
 - This first step is **reference-audio / zero-shot conversion**, not personal model training. It does not yet learn a durable Código31 voice model from the user's full 80-song vocal library.
 - Reference guidance: use a dry, isolated, representative singing phrase; ideally 8–15 seconds. Avoid backing vocals, heavy reverb, and other singers.
-- Runtime prerequisites: install the existing Singer and Voice exchange engines in Settings → AI Engines. The conversion model is resource-intensive; CPU-only PCs with limited RAM may take several minutes or fail to load.
+- Runtime prerequisite: install Voice exchange in Settings → AI Engines. Seed-VC now has its own Python environment because its pinned PyTorch 2.4 / Transformers 4.46 / Hugging Face Hub requirements differ from SoulX-Singer; this prevents the two engines from overwriting each other's dependencies. The conversion model is resource-intensive; CPU-only PCs with limited RAM may take several minutes or fail to load.
 - Next: add a non-destructive recording-library importer, automatic vocal segmentation/quality checks, A/B audition, and evaluate a separately licensed fine-tuning path before any training implementation.
 
 ### Vocal library preparation — second implementation step (2026-11-28)
@@ -88,3 +88,12 @@ Make small, reviewable changes on the `codigo31-dev` branch. Run type checks and
 - The Windows check uses the built-in GlobalMemoryStatusEx API; other supported platforms use sysconf. NVIDIA CUDA runs are not blocked by this CPU-only guard.
 - Added focused tests for low-memory rejection and sufficient-memory/CUDA allowance.
 - The guard protects startup only; it does not establish that conversion quality, speed, or full model loading has passed on the target PC. Runtime validation is still required.
+
+
+### Isolated Seed-VC runtime — sixth implementation step (2026-11-28)
+
+- Seed-VC now installs into its own Windows Python environment instead of sharing SoulX-Singer's environment.
+- The isolated runtime uses Seed-VC's pinned PyTorch 2.4, Transformers 4.46.3, Hugging Face Hub 0.28+, and audio/model dependencies. This avoids the previous incompatible Singer pins (PyTorch 2.2.2, Transformers 4.41.2, Hugging Face Hub below 0.26).
+- The desktop backend passes the dedicated Seed-VC interpreter to the conversion service. Voice Lab no longer needs the built-in Singer environment to be installed first.
+- Existing Seed-VC model files remain in place; installing the updated engine creates a separate environment and does not alter user recordings or profiles.
+- Full installer execution, package compatibility checks, model loading, and a real singing conversion still require validation on Windows.
