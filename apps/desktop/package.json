@@ -49,7 +49,7 @@
     "appId": "com.codigo31.musicstudio",
     "productName": "Código31 Music Studio",
     "npmRebuild": false,
-    "copyright": "Código31 fork of AI Music Studio · Original upstream copyright retained · GPL-3.0",
+    "copyright": "Copyright © 2026 pierrecinema · Código31 fork · GPL-3.0",
     "directories": {
       "output": "../../dist"
     },
