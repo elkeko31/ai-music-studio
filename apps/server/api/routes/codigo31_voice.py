@@ -5,6 +5,7 @@ fine-tuned models: a clean, dry recording is used as the target voice reference.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -28,6 +29,7 @@ PROFILES = HOME / "voice-profiles"
 OUTPUTS = HOME / "converted-vocals"
 LIBRARY = HOME / "vocal-library"
 LIBRARY_INDEX = LIBRARY / "index.json"
+DATASETS = HOME / "voice-datasets"
 AUDIO_EXTENSIONS = {".wav", ".flac", ".aif", ".aiff"}
 _jobs: dict[str, dict] = {}
 _jobs_lock = threading.Lock()
@@ -213,6 +215,49 @@ async def review_voice_library_item(item_id: str, req: ReviewLibraryRequest):
     match["reviewed"] = int(time.time())
     _write_library_index(items)
     return match
+
+
+
+@router.post("/library/export-approved")
+async def export_approved_voice_dataset():
+    items = _read_library_index()
+    approved = [item for item in items
+                if item.get("category") == "clean_solo"
+                and item.get("review_status") == "approved"
+                and Path(item.get("path", "")).is_file()]
+    if not approved:
+        raise HTTPException(400, "No approved clean solo vocal recordings are ready to export.")
+    snapshot_id = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
+    folder = DATASETS / f"snapshot-{snapshot_id}"
+    folder.mkdir(parents=True, exist_ok=False)
+    manifest_items = []
+    for item in approved:
+        source = Path(item["path"])
+        dest = folder / f"{item['id']}{source.suffix.lower()}"
+        shutil.copy2(source, dest)
+        digest = hashlib.sha256()
+        with dest.open("rb") as audio_file:
+            for block in iter(lambda: audio_file.read(1024 * 1024), b""):
+                digest.update(block)
+        manifest_items.append({
+            "id": item["id"], "name": item["name"], "file": dest.name,
+            "duration_seconds": item["duration_seconds"], "sample_rate": item["sample_rate"],
+            "channels": item["channels"], "sha256": digest.hexdigest(),
+            "notes": item.get("notes", ""), "reviewed": item.get("reviewed")
+        })
+    manifest = {
+        "project": "Código31", "purpose": "curated clean solo vocal recordings",
+        "created": int(time.time()), "count": len(manifest_items),
+        "training_ready": False,
+        "notice": "Human-curated audio export only. No voice model has been trained.",
+        "items": manifest_items
+    }
+    manifest_path = folder / "manifest.json"
+    temp_path = folder / "manifest.tmp"
+    temp_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    temp_path.replace(manifest_path)
+    return {"folder": str(folder), "manifest": str(manifest_path),
+            "count": len(manifest_items), "training_ready": False}
 
 
 @router.get("/library")
