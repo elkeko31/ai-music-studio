@@ -24,6 +24,7 @@ export function VoiceLab(): React.ReactElement {
   const [job, setJob] = useState<Codigo31VoiceJob | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const jobBusy = Boolean(job && (job.status === 'queued' || job.status === 'running'))
 
   const refresh = async (): Promise<void> => {
     const r = await api.voiceLab.profiles()
@@ -132,6 +133,14 @@ export function VoiceLab(): React.ReactElement {
       setJob({ id: r.job_id, status: 'queued', progress: 0, text: 'En cola', error: null, elapsed: 0 })
     } catch (e) { setError((e as Error).message) }
     finally { setVocalBusy(false) }
+  }
+
+  const cancelConversion = async (): Promise<void> => {
+    if (!job || !jobBusy) return
+    try {
+      await api.voiceLab.cancel(job.id)
+      setJob((current) => current ? { ...current, text: 'Cancelando conversión…' } : current)
+    } catch (e) { setError((e as Error).message) }
   }
 
   const remove = async (id: string): Promise<void> => {
@@ -267,15 +276,18 @@ export function VoiceLab(): React.ReactElement {
         <h2 style={{ margin: 0, fontSize: 16 }}>2. Convertir una pista vocal</h2>
         <p style={muted}>Selecciona un stem vocal aislado en WAV, FLAC o AIFF. Se generará otra pista con la interpretación, melodía y tiempos de la toma original, usando tu perfil como referencia.</p>
         <div>
-          <button onClick={() => void convert()} disabled={vocalBusy || !selected} style={{ padding: '10px 16px', border: 0, borderRadius: 7, background: 'var(--accent)', color: 'white', fontWeight: 700, cursor: 'pointer', opacity: !selected ? 0.5 : 1 }}>
-            {vocalBusy ? 'Preparando…' : 'Elegir stem vocal y convertir'}
+          <button onClick={() => void convert()} disabled={vocalBusy || jobBusy || !selected} style={{ padding: '10px 16px', border: 0, borderRadius: 7, background: 'var(--accent)', color: 'white', fontWeight: 700, cursor: 'pointer', opacity: !selected ? 0.5 : 1 }}>
+            {vocalBusy ? 'Preparando…' : jobBusy ? 'Conversión en curso…' : 'Elegir stem vocal y convertir'}
           </button>
         </div>
         {job && (
           <div style={{ border: '1px solid var(--border)', borderRadius: 8, padding: 12 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
               <strong>{job.text}</strong>
-              <span style={muted}>{job.elapsed.toFixed(1)} s transcurridos</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={muted}>{job.elapsed.toFixed(1)} s transcurridos</span>
+                {jobBusy && <button onClick={() => void cancelConversion()} style={{ border: '1px solid var(--red)', borderRadius: 6, background: 'transparent', color: 'var(--red)', padding: '6px 10px', cursor: 'pointer' }}>Cancelar</button>}
+              </div>
             </div>
             {(job.status === 'queued' || job.status === 'running') && (
               <p style={muted}>El motor de conversión no proporciona un porcentaje real de avance; esta pantalla muestra el estado y el tiempo transcurrido, sin inventar progreso.</p>
@@ -287,6 +299,7 @@ export function VoiceLab(): React.ReactElement {
               </div>
             )}
             {job.status === 'error' && <p style={{ color: 'var(--red)', fontSize: 12 }}>{job.error}</p>}
+            {job.status === 'cancelled' && <p style={muted}>La conversión se detuvo. Tu grabación original permanece intacta.</p>}
           </div>
         )}
       </section>
