@@ -131,3 +131,13 @@ def test_export_dataset_contains_only_approved_clean_solo_recordings(tmp_path, m
     assert manifest["items"][0]["name"] == "clean.wav"
     assert manifest["items"][0]["sha256"]
     assert (Path(result["folder"]) / manifest["items"][0]["file"]).is_file()
+
+def test_convert_rejects_too_short_source_before_engine_start(tmp_path):
+    source = tmp_path / "short_stem.wav"
+    sf.write(source, np.ones(22050, dtype=np.float32) * 0.1, 44100)
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(voice.convert_vocal(
+            voice.ConvertRequest(vocal_path=str(source), profile_id="a" * 12)
+        ))
+    assert exc.value.status_code == 400
+    assert "between 1 second and 10 minutes" in str(exc.value.detail)
