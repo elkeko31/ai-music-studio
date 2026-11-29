@@ -210,18 +210,18 @@ def _validate_request(req: dict) -> dict:
     style = str(req.get("style", "")).strip()
     lyrics = str(req.get("lyrics", "")).strip()
     if not style and not lyrics:
-        raise Yue2Error("Write a style description or lyrics before generating.")
+        raise ValueError("Write a style description or lyrics before generating.")
     if len(style) > MAX_STYLE_CHARS or len(lyrics) > MAX_LYRICS_CHARS:
-        raise Yue2Error("Style or lyrics exceed the allowed length.")
+        raise ValueError("Style or lyrics exceed the allowed length.")
     duration = int(req.get("duration", 180))
     if not 15 <= duration <= MAX_DURATION_SECONDS:
-        raise Yue2Error(f"Duration must be between 15 and {MAX_DURATION_SECONDS} seconds for the first CPU integration.")
+        raise ValueError(f"Duration must be between 15 and {MAX_DURATION_SECONDS} seconds for the first CPU integration.")
     steps = int(req.get("steps", 16))
     if not 1 <= steps <= 32:
-        raise Yue2Error("Steps must be between 1 and 32.")
+        raise ValueError("Steps must be between 1 and 32.")
     fmt = str(req.get("output_format", "wav16")).lower()
     if fmt not in ("wav16", "wav24", "mp3"):
-        raise Yue2Error("Output format must be wav16, wav24, or mp3.")
+        raise ValueError("Output format must be wav16, wav24, or mp3.")
     return {
         "style": style, "lyrics": lyrics, "abc": str(req.get("abc", "")),
         "cot": "full", "duration": float(duration),
