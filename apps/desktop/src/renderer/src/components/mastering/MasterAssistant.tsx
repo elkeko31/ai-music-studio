@@ -39,7 +39,7 @@ export function MasterAssistant({ buffer, after, before, chain, onApply, onEdit,
     const t = setTimeout(() => setBalAfter(measureBalance([after.getChannelData(0), after.getChannelData(1)], after.sampleRate)), 50)
     return () => clearTimeout(t)
   }, [after, applied])
-  const [genre, setGenre] = useState<string>(() => localStorage.getItem('ams-master-genre') ?? 'techno')
+  const [genre, setGenre] = useState<string>(() => localStorage.getItem('ams-master-genre') ?? 'regional-mexicano')
   const [refPath, setRefPath] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [list, setList] = useState<Suggestion[] | null>(null)
