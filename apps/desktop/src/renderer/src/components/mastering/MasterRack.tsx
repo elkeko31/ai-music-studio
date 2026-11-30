@@ -251,7 +251,7 @@ const regionalChain = (variant: 'banda' | 'banda-romantica' | 'norteno' | 'sierr
   return {
     ...c,
     slots: c.slots.map((s) => s.type === 'eq'
-      ? { ...s, p: { ...s.p, lowCut: 25, ...settings, lowF: settings.lowF, lowG: settings.lowG, p1F: settings.p1F, p1G: settings.p1G, p1Q: 1.1, p2F: settings.p2F, p2G: settings.p2G, p2Q: 0.9, p3F: settings.p3F, p3G: settings.p3G, p3Q: 1, highF: 10000, highG: settings.highG } }
+      ? { ...s, p: { ...s.p, lowCut: 25, lowF: settings.lowF, lowG: settings.lowG, p1F: settings.p1F, p1G: settings.p1G, p1Q: 1.1, p2F: settings.p2F, p2G: settings.p2G, p2Q: 0.9, p3F: settings.p3F, p3G: settings.p3G, p3Q: 1, highF: 10000, highG: settings.highG } }
       : s.type === 'comp' ? { ...s, p: { ...s.p, thresholdDb: settings.threshold, ratio: settings.ratio, attackMs: settings.attack, releaseMs: settings.release, kneeDb: 6, makeupDb: 0 } }
       : s.type === 'multiband' ? { ...s, on: false }
       : s.type === 'stereo' ? { ...s, p: { ...s.p, width: settings.width, monoBelow: settings.mono, balance: 0 } }
