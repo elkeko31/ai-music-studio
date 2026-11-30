@@ -236,6 +236,31 @@ function SlotBody({ slot, set }: { slot: Slot; set: (s: Slot) => void }): React.
 }
 
 /** Built-in starting points. */
+const regionalChain = (variant: 'banda' | 'banda-romantica' | 'norteno' | 'sierreno' | 'cumbia' | 'corrido' | 'balada' | 'mariachi'): Chain => {
+  const c = defaultChain()
+  const settings = {
+    banda: { lowF: 78, lowG: 0.4, p1F: 260, p1G: -1.2, p2F: 1200, p2G: 0.4, p3F: 3800, p3G: 0.2, highG: 0.4, threshold: -20, ratio: 1.6, attack: 28, release: 190, width: 0.96, mono: 120, gain: 2 },
+    'banda-romantica': { lowF: 85, lowG: 0.2, p1F: 280, p1G: -0.8, p2F: 1500, p2G: 0.6, p3F: 3600, p3G: 0.1, highG: 0.6, threshold: -21, ratio: 1.5, attack: 35, release: 230, width: 1, mono: 110, gain: 1.5 },
+    norteno: { lowF: 95, lowG: 0.3, p1F: 300, p1G: -1, p2F: 1800, p2G: 0.6, p3F: 4200, p3G: 0.4, highG: 0.5, threshold: -20, ratio: 1.7, attack: 25, release: 180, width: 0.98, mono: 120, gain: 2 },
+    sierreno: { lowF: 90, lowG: 0, p1F: 240, p1G: -0.8, p2F: 1800, p2G: 0.4, p3F: 3200, p3G: 0.7, highG: 0.8, threshold: -22, ratio: 1.4, attack: 40, release: 240, width: 1.02, mono: 110, gain: 1.5 },
+    cumbia: { lowF: 85, lowG: 0.6, p1F: 280, p1G: -1, p2F: 1000, p2G: 0.3, p3F: 3500, p3G: 0.2, highG: 0.3, threshold: -20, ratio: 1.7, attack: 22, release: 160, width: 1, mono: 120, gain: 2 },
+    corrido: { lowF: 75, lowG: 0.1, p1F: 260, p1G: -1.2, p2F: 1400, p2G: 0.4, p3F: 3800, p3G: 0.4, highG: 0.5, threshold: -21, ratio: 1.6, attack: 32, release: 200, width: 0.98, mono: 120, gain: 1.5 },
+    balada: { lowF: 90, lowG: 0.2, p1F: 300, p1G: -0.7, p2F: 1200, p2G: 0.4, p3F: 3300, p3G: 0.3, highG: 0.7, threshold: -22, ratio: 1.5, attack: 40, release: 260, width: 1.02, mono: 110, gain: 1 },
+    mariachi: { lowF: 100, lowG: 0, p1F: 320, p1G: -0.8, p2F: 1800, p2G: 0.2, p3F: 3500, p3G: -0.3, highG: 0.5, threshold: -20, ratio: 1.7, attack: 25, release: 180, width: 0.98, mono: 120, gain: 1.5 },
+  }[variant]
+  return {
+    ...c,
+    slots: c.slots.map((s) => s.type === 'eq'
+      ? { ...s, p: { ...s.p, lowCut: 25, ...settings, lowF: settings.lowF, lowG: settings.lowG, p1F: settings.p1F, p1G: settings.p1G, p1Q: 1.1, p2F: settings.p2F, p2G: settings.p2G, p2Q: 0.9, p3F: settings.p3F, p3G: settings.p3G, p3Q: 1, highF: 10000, highG: settings.highG } }
+      : s.type === 'comp' ? { ...s, p: { ...s.p, thresholdDb: settings.threshold, ratio: settings.ratio, attackMs: settings.attack, releaseMs: settings.release, kneeDb: 6, makeupDb: 0 } }
+      : s.type === 'multiband' ? { ...s, on: false }
+      : s.type === 'stereo' ? { ...s, p: { ...s.p, width: settings.width, monoBelow: settings.mono, balance: 0 } }
+      : s) as Slot[],
+    limiter: { on: true, ceilingDb: -1, releaseMs: 120 },
+    louderDb: settings.gain,
+  }
+}
+
 const BUILT_IN: Record<string, () => Chain> = {
   'Neutral (limiter only)': () => ({ ...defaultChain(), slots: defaultChain().slots.map((s) => ({ ...s, on: false })) as Slot[] }),
   'Gentle streaming': () => {
@@ -255,6 +280,15 @@ const BUILT_IN: Record<string, () => Chain> = {
       : s.type === 'comp' ? { ...s, p: { ...s.p, thresholdDb: -24, ratio: 3, makeupDb: 4 } }
       : s.type === 'stereo' ? { ...s, p: { ...s.p, width: 0.8 } } : s)) as Slot[], louderDb: 3 }
   },
+  'Regional Mexicano · Base limpia': () => regionalChain('banda-romantica'),
+  'Banda sinaloense · Tuba definida': () => regionalChain('banda'),
+  'Banda romántica · Voz al frente': () => regionalChain('banda-romantica'),
+  'Norteño · Bajo y acordeón': () => regionalChain('norteno'),
+  'Sierreño · Requinto claro': () => regionalChain('sierreno'),
+  'Cumbia regional · Grave con pegada': () => regionalChain('cumbia'),
+  'Corrido tumbado · Grave controlado': () => regionalChain('corrido'),
+  'Balada regional · Dinámica suave': () => regionalChain('balada'),
+  'Mariachi · Metales controlados': () => regionalChain('mariachi'),
 }
 
 export function MasterRack({ chain, onChange, target, onTarget, onReachTarget, reaching, view = 'after' }: {
