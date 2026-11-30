@@ -3,6 +3,7 @@ name: Build
 on:
   push:
     branches: [main, codigo31-dev]
+    tags: ['codigo31-v*']
   workflow_dispatch:
   pull_request:
     branches: [main]
@@ -59,14 +60,13 @@ jobs:
         continue-on-error: true
         run: |
           git clone --depth 1 https://git.iem.at/zmoelnig/FST.git "$env:RUNNER_TEMP/FST"
-          if ($LASTEXITCODE -ne 0) { Write-Warning "FST not available: the plugin host is built for VST3 only" }
+          if ($LASTEXITCODE -ne 0) { Write-Warning "FST not available: the host is built for VST3 only" }
 
       - name: Get the ASIO SDK (Steinberg, GPL-3)
         if: needs.changes.outputs.host == 'true'
         shell: pwsh
         continue-on-error: true
         run: |
-          # the first download that works; the SDK folder is the one that holds common/iasiodrv.h
           $urls = @('https://www.steinberg.net/asiosdk', 'https://download.steinberg.net/sdk_downloads/asiosdk_2.3.3_2019-06-14.zip')
           foreach ($u in $urls) {
             try { Invoke-WebRequest -Uri $u -OutFile "$env:RUNNER_TEMP/asiosdk.zip" -MaximumRedirection 5 -UseBasicParsing; Expand-Archive "$env:RUNNER_TEMP/asiosdk.zip" "$env:RUNNER_TEMP/asiosdk" -Force; break } catch { Write-Warning "ASIO SDK not from $u : $_" }
@@ -87,7 +87,6 @@ jobs:
           if (-not $exe) { throw "ams-plugin-host.exe not found" }
           Copy-Item $exe.FullName packages/plugin-host/dist/ams-plugin-host.exe -Force
           Get-Item packages/plugin-host/dist/ams-plugin-host.exe | Select-Object Name, Length
-          # the 32-bit host for 32-bit plugins (same program, built for x86)
           cmake -S packages/plugin-host -B "$env:RUNNER_TEMP/phbuild32" -A Win32 -DAMS_FST_DIR="$fst" -DAMS_ASIO_SDK_DIR="$env:ASIO_SDK"
           if ($LASTEXITCODE -ne 0) { throw "cmake configure (32-bit) failed" }
           cmake --build "$env:RUNNER_TEMP/phbuild32" --config Release --target AMSPluginHost
@@ -99,6 +98,14 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # Tagged builds are published as GitHub Releases. electron-updater reads latest.yml and the installer
+      # from this release, so installed copies can download and install the update in-app.
+      - name: Publish update release
+        if: startsWith(github.ref, 'refs/tags/codigo31-v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: pnpm --filter desktop exec electron-builder --win nsis --publish always
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
@@ -141,7 +148,6 @@ jobs:
 
       - name: Install dependencies
         run: pip install fastapi uvicorn pydantic anthropic openai httpx pytest pytest-asyncio numpy pyyaml
-
         working-directory: apps/server
 
       - name: Run tests
