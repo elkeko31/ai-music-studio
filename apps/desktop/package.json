@@ -1,6 +1,6 @@
 {
   "name": "desktop",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Código31 Music Studio — a Windows-first, open-source music production studio for Regional Mexicano workflows.",
   "homepage": "https://github.com/elkeko31/ai-music-studio",
   "author": "pierrecinema",
@@ -53,38 +53,21 @@
     "directories": {
       "output": "../../dist"
     },
-    "files": [
-      "out/**/*",
-      "resources/**/*"
-    ],
+    "files": ["out/**/*", "resources/**/*"],
     "extraResources": [
       {
         "from": "../../packages/plugin-host/dist",
         "to": "plugin-host",
-        "filter": [
-          "*.exe"
-        ]
+        "filter": ["*.exe"]
       },
       {
         "from": "../server",
         "to": "server",
-        "filter": [
-          "**/*",
-          "!**/__pycache__/**",
-          "!**/.venv/**",
-          "!**/tests/**"
-        ]
+        "filter": ["**/*", "!**/__pycache__/**", "!**/.venv/**", "!**/tests/**"]
       }
     ],
     "win": {
-      "target": [
-        {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
+      "target": [{"target": "nsis", "arch": ["x64"]}],
       "icon": "resources/icon.ico",
       "requestedExecutionLevel": "asInvoker",
       "artifactName": "Codigo31-Music-Studio-Setup-${version}.${ext}"
