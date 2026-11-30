@@ -37,6 +37,17 @@ export interface Profile {
 const P = (sub: number, bass: number, lowmid: number, mid: number, upmid: number, presence: number, brilliance: number, air: number): Balance =>
   ({ sub, bass, lowmid, mid, upmid, presence, brilliance, air })
 export const PROFILES: Profile[] = [
+  // Regional Mexican profiles use restrained curves: keep tuba, bass and tololoche distinct,
+  // leave room for requinto and vocals, and avoid the hyped sub-bass / over-limited club sound.
+  { id: 'regional-mexicano', label: 'Regional Mexicano · General', balance: P(2, 5, 2, 0, 0, -1, -3, -6), crest: [9, 14], lufs: -14, target: 'streaming', monoBelow: 120 },
+  { id: 'banda-sinaloense', label: 'Banda Sinaloense', balance: P(2, 6, 2, 0, -1, -1, -3, -6), crest: [9, 13], lufs: -14, target: 'streaming', monoBelow: 120 },
+  { id: 'banda-romantica', label: 'Banda Romántica', balance: P(1, 5, 3, 1, 0, -1, -3, -6), crest: [10, 15], lufs: -14, target: 'streaming', monoBelow: 110 },
+  { id: 'norteno', label: 'Norteño', balance: P(1, 5, 3, 1, 0, -1, -3, -6), crest: [9, 14], lufs: -14, target: 'streaming', monoBelow: 120 },
+  { id: 'sierreno', label: 'Sierreño · Requinto', balance: P(0, 4, 3, 1, 0, 0, -2, -5), crest: [10, 15], lufs: -14, target: 'streaming', monoBelow: 110 },
+  { id: 'cumbia-regional', label: 'Cumbia Regional Mexicana', balance: P(3, 6, 3, 0, -1, -2, -3, -6), crest: [8, 12], lufs: -14, target: 'streaming', monoBelow: 120 },
+  { id: 'corrido-tumbado', label: 'Corrido Tumbado', balance: P(3, 5, 2, 0, -1, -2, -3, -7), crest: [9, 13], lufs: -14, target: 'streaming', monoBelow: 120 },
+  { id: 'balada-regional', label: 'Balada Regional', balance: P(0, 3, 3, 2, 1, 0, -2, -5), crest: [11, 16], lufs: -14, target: 'streaming', monoBelow: 110 },
+  { id: 'mariachi', label: 'Mariachi', balance: P(0, 3, 3, 1, 0, -1, -3, -6), crest: [9, 14], lufs: -14, target: 'streaming', monoBelow: 120 },
   { id: 'techno', label: 'Techno / House', balance: P(6, 7, 3, 0, -2, -3, -4, -7), crest: [7, 10], lufs: -9, target: 'loud', monoBelow: 150 },
   { id: 'afro', label: 'Afro House', balance: P(5, 7, 3, 0, -1, -3, -4, -7), crest: [7, 11], lufs: -9, target: 'loud', monoBelow: 140 },
   { id: 'trance', label: 'Trance / EDM', balance: P(5, 6, 2, 0, -1, -2, -3, -6), crest: [6, 9], lufs: -8, target: 'loud', monoBelow: 140 },
